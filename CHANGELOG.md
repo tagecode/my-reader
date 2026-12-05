@@ -2,17 +2,36 @@
 
 本文件记录各版本的 notable 变更。版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## [0.3.0] - 2026-12-06
+
+自动更新、Windows 双产物与安全加固。
 
 ### 新增
 
 - **自动更新** — 接入 `electron-updater`：Windows 安装版启动 15 秒后静默检查 GitHub Releases，也可在「设置 → 通用 → 版本更新」手动检查、下载并重启安装；绿色版 / macOS / Linux 会明确提示不支持自动更新的原因
 - **Windows 绿色版** — 发布产物同时提供 `-setup.exe`（NSIS 安装版）与 `-portable.exe`（免安装绿色版）
 
+### 改进
+
+- **导入错误国际化** — 主进程改为返回稳定错误码（`UNSUPPORTED_FORMAT` / `NOT_A_FILE` / `DUPLICATE` / `UNKNOWN`），由渲染层按当前语言翻译，英文 / 繁中界面不再漏出中文报错
+- **进度不再丢失** — 阅读器卸载时立即 flush 未到防抖时间的进度（`useReadingProgress` 统一处理，EPUB / TXT / PDF 均生效）
+- **受控文件访问** — IPC 文件读取与 `myreader://` 协议仅允许书库内路径，越权返回 `BOOK_ACCESS_DENIED`
+
 ### 其他
 
 - 发布流程：Windows 构建上传 `latest.yml` 与 blockmap 供自动更新使用；Release 说明区分安装版 / 绿色版，并补充自动更新适用范围
+- **Electron E2E** — 新增 `pnpm test:e2e`（Playwright 驱动真实 Electron），CI 在 Windows / Ubuntu 双平台运行；替换原先的 playwright.dev 示例脚手架
+- 修复 Electron E2E 工作流中 pnpm 版本冲突（`packageManager` 与 action 配置不一致导致 `ERR_PNPM_BAD_PM_VERSION`）
 - 文档：README / README.en / KNOWN-ISSUES 同步产物命名与自动更新限制
+
+### 已知限制
+
+- 自动更新仅 Windows 安装版可用；绿色版 / macOS / Linux 请手动下载新版本
+- 安装包仍未代码签名（macOS / Windows 首次运行可能有安全提示）
+- 书籍源文件仅存本地路径；移动或删除原文件后将无法打开
+- 超大 PDF 或复杂 EPUB 在低端设备上可能卡顿
+
+[0.3.0]: https://github.com/tagecode/my-reader/releases/tag/v0.3.0
 
 ## [0.2.0] - 2026-06-07
 
@@ -36,10 +55,6 @@ Phase 2 功能与阅读体验增强。
 
 - 应用图标资源更新
 - 修复 ESLint 阻塞项（`useBookmarks`、`electron.d.ts` 类型导出）
-- **导入错误国际化** — 主进程改为返回稳定错误码（`UNSUPPORTED_FORMAT` / `NOT_A_FILE` / `DUPLICATE` / `UNKNOWN`），由渲染层按当前语言翻译，英文 / 繁中界面不再漏出中文报错
-- **进度不再丢失** — 阅读器卸载时立即 flush 未到防抖时间的进度（`useReadingProgress` 统一处理，EPUB / TXT / PDF 均生效）
-- **受控文件访问** — IPC 文件读取与 `myreader://` 协议仅允许书库内路径，越权返回 `BOOK_ACCESS_DENIED`
-- **Electron E2E** — 新增 `pnpm test:e2e`（Playwright 驱动真实 Electron），CI 在 Windows / Ubuntu 双平台运行；替换原先的 playwright.dev 示例脚手架
 
 ### 已知限制
 

@@ -176,7 +176,7 @@ MVP 目标是交付一个真正可用的纯本地桌面电子阅读器，让用�
 - [x] 配置 Windows 打包。
 - [x] 配置 Linux 打包。
 - [x] 支持系统文件打开方式关联。
-- [x] 验证打包后的应用可以启动。（E2E `tests/e2e/packaged.spec.ts` 已启动 `release/win-unpacked` 产物，校验版本 0.2.0 与数据目录）
+- [x] 验证打包后的应用可以启动。（E2E `tests/e2e/packaged.spec.ts` 已启动 `release/win-unpacked` 产物，校验版本号与 `package.json` 一致、数据目录指向 `MYREADER_TEST_DATA`）
 - [x] 验证打包后的应用可以访问本地书籍。⏳（启动与数据目录已被 E2E 覆盖；打开已入库书籍仍待安装后人工确认）
 
 ### 4.11 安全与隐私

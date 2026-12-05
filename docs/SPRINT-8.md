@@ -65,6 +65,13 @@ pnpm dist:linux    # Linux AppImage
 | ACC-011 | 数据仅存本机 | 自动化通过 | `test:mvp` |
 | ACC-012 | 界面语言：简中/繁中/英文；默认跟随系统；设置可切换；未支持系统语言时显示英文 | 自动化通过 | `test:mvp` + `test:e2e`（切换与 `lang`） |
 
+### v0.3.0 发布检查（非 ACC 编号）
+
+- [x] 版本号 `0.3.0`、CHANGELOG 归档（2026-12-06）
+- [x] 本机回归：`pnpm typecheck` / `pnpm lint` / `pnpm test:mvp`（10 通过 / 5 部分 / 0 失败）/ `pnpm test:e2e`（8 通过）
+- [x] Windows 本机构建：`release/MyReader-v0.3.0-win-x64-setup.exe` 与 `-portable.exe`，`latest.yml` 指向安装版、`app-update.yml` 指向仓库
+- [ ] 打 tag `v0.3.0` 并确认 Release workflow 五平台构建成功
+
 ### v0.2.0 发布前额外检查（非 ACC 编号）
 
 - [x] Windows 安装包构建：`release/MyReader-v0.2.0-win-x64.exe`（265.2 MB，2026-12-05），打包应用经 `tests/e2e/packaged.spec.ts` 验证可启动、版本为 0.2.0、数据目录指向 `MYREADER_TEST_DATA`

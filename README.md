@@ -3,7 +3,7 @@
 [简体中文](README.md) | **[English](README.en.md)**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.2.0-green.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.3.0-green.svg)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey.svg)](#支持平台)
 
 一款跨平台、**纯本地优先**的桌面电子书阅读器。支持 EPUB、TXT、PDF，书库与阅读进度全部保存在本机，无需账号、无需联网。
@@ -152,8 +152,8 @@ my-reader/
 3. 创建与版本号一致的 git tag 并推送：
 
 ```bash
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
 推送 `v*` tag 后将触发 [Release workflow](.github/workflows/release.yml)，自动在 macOS / Windows / Linux 上构建并发布到 GitHub Releases。

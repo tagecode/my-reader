@@ -21,6 +21,10 @@ function findPackagedExecutable(): string | null {
   return executable ? path.join(unpackedDir, executable) : null
 }
 
+const pkg = JSON.parse(
+  fs.readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'),
+) as { version: string }
+
 test.describe('My Reader packaged app', () => {
   let app: ElectronApplication
   let page: Page
@@ -62,7 +66,7 @@ test.describe('My Reader packaged app', () => {
     const version = await app.evaluate(({ app: electronApp }) =>
       electronApp.getVersion(),
     )
-    expect(version).toBe('0.2.0')
+    expect(version).toBe(pkg.version)
 
     const dataPath = await page.evaluate(async () => {
       const api = (
