@@ -48,7 +48,7 @@ pnpm dist:linux    # Linux AppImage
 - `pnpm test:mvp`（主进程/数据层，10 通过 / 5 部分 / 0 失败）
 - `pnpm test:e2e`（Electron UI，7 通过，含打包应用启动/版本校验；CI 在 Windows + Ubuntu 双平台运行，见 `.github/workflows/playwright.yml`）
 
-打包应用上请对仍标「待人工」的项逐项人工勾选：
+打包应用上请对仍标「待人工」的项逐项人工勾选（完整可勾选清单：[`docs/MVP-ACCEPTANCE-CHECKLIST.md`](MVP-ACCEPTANCE-CHECKLIST.md)）：
 
 | 编号 | 验收项 | 状态 | 备注 |
 |------|--------|------|------|

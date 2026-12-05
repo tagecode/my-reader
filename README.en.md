@@ -164,7 +164,7 @@ Pushing a `v*` tag triggers the [Release workflow](.github/workflows/release.yml
 pnpm test:mvp
 ```
 
-Automated tests cover book import, library CRUD, progress persistence, TXT encoding detection, i18n configuration, and Electron security settings. Some acceptance items (theme DOM behavior, reader rendering, etc.) require manual verification on a packaged build — see [docs/SPRINT-8.md](docs/SPRINT-8.md).
+Automated tests cover book import, library CRUD, progress persistence, TXT encoding detection, i18n configuration, and Electron security settings. Some acceptance items (theme DOM behavior, reader rendering, etc.) require manual verification on a packaged build — see [docs/MVP-ACCEPTANCE-CHECKLIST.md](docs/MVP-ACCEPTANCE-CHECKLIST.md).
 
 ## Documentation
 
@@ -175,6 +175,7 @@ Automated tests cover book import, library CRUD, progress persistence, TXT encod
 | [docs/MVP.md](docs/MVP.md) | MVP scope and sprint plan (Chinese) |
 | [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md) | Known issues and limitations (Chinese) |
 | [docs/SPRINT-8.md](docs/SPRINT-8.md) | Pre-release acceptance checklist (Chinese) |
+| [docs/MVP-ACCEPTANCE-CHECKLIST.md](docs/MVP-ACCEPTANCE-CHECKLIST.md) | Manual MVP acceptance checklist (Chinese) |
 
 ## Known limitations
 

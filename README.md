@@ -164,7 +164,7 @@ git push origin v0.3.0
 pnpm test:mvp
 ```
 
-自动化测试覆盖书籍导入、书库读写、进度持久化、TXT 编码检测、国际化配置与 Electron 安全设置等。部分验收项（主题切换 DOM 效果、阅读页渲染等）需在打包后的应用上人工确认，清单见 [docs/SPRINT-8.md](docs/SPRINT-8.md)。
+自动化测试覆盖书籍导入、书库读写、进度持久化、TXT 编码检测、国际化配置与 Electron 安全设置等。部分验收项（主题切换 DOM 效果、阅读页渲染等）需在打包后的应用上人工确认，清单见 [docs/MVP-ACCEPTANCE-CHECKLIST.md](docs/MVP-ACCEPTANCE-CHECKLIST.md)。
 
 ## 文档
 
@@ -175,6 +175,7 @@ pnpm test:mvp
 | [docs/MVP.md](docs/MVP.md) | MVP 范围与 Sprint 规划 |
 | [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md) | 已知问题与限制 |
 | [docs/SPRINT-8.md](docs/SPRINT-8.md) | 发布前验收清单 |
+| [docs/MVP-ACCEPTANCE-CHECKLIST.md](docs/MVP-ACCEPTANCE-CHECKLIST.md) | MVP 人工验收清单（可勾选） |
 
 ## 已知限制
 

@@ -414,7 +414,7 @@ MVP 目标是交付一个真正可用的纯本地桌面电子阅读器，让用�
 
 > 自动化现状：`pnpm test:mvp`（主进程/数据层，10 通过 / 5 部分 / 0 失败）+ `pnpm test:e2e`（Electron UI，7 通过，覆盖导入错误码、TXT 打开、进度 flush 与恢复、主题、语言切换、受控文件访问、打包应用启动与版本校验）。
 
-> 明细与发布前检查项见 `docs/SPRINT-8.md`。
+> 明细与发布前检查项见 `docs/SPRINT-8.md`；可勾选的人工验收清单见 [`docs/MVP-ACCEPTANCE-CHECKLIST.md`](MVP-ACCEPTANCE-CHECKLIST.md)。
 
 ## 7. MVP 技术约束
 
