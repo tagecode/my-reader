@@ -301,11 +301,15 @@ export const EpubReader = forwardRef<ReaderNavigationHandle, EpubReaderProps>(
     return (
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-background">
         {loading && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-background">
+          <div
+            data-testid="epub-loading"
+            className="absolute inset-0 z-10 flex items-center justify-center bg-background"
+          >
             <PageLoading message={t('reader.epubLoading')} hint={loadingHint} />
           </div>
         )}
         <div
+          data-testid="epub-host"
           ref={hostRef}
           className="reader-host flex min-h-0 min-w-0 flex-1 [&_foliate-view]:size-full"
           style={{ fontSize: `${fontSize}px` }}

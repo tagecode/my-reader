@@ -45,7 +45,10 @@ export function ReaderToolbar({
       </Button>
       <div className="min-w-0 flex-1">
         <h1 className="truncate text-sm font-medium">{book.title}</h1>
-        <p className="truncate text-xs text-muted-foreground">
+        <p
+          data-testid="reader-subtitle"
+          className="truncate text-xs text-muted-foreground"
+        >
           {subtitle ?? book.author ?? t('common.unknownAuthor')} ·{' '}
           {formatPercent(progressPercent)}
         </p>
@@ -62,6 +65,7 @@ export function ReaderToolbar({
       )}
       {onToggleSidebar && (
         <Button
+          data-testid="reader-sidebar"
           variant="ghost"
           size="icon"
           onClick={onToggleSidebar}

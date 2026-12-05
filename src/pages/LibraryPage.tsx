@@ -215,6 +215,7 @@ export function LibraryPage() {
         <div className="relative min-w-[200px] flex-1">
           <SearchIcon className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
+            data-testid="library-search"
             className="pl-9"
             placeholder={t('library.searchPlaceholder')}
             value={searchQuery}
@@ -224,6 +225,7 @@ export function LibraryPage() {
         </div>
         <div className="flex items-center gap-1 rounded-lg border p-1">
           <Button
+            data-testid="library-view-grid"
             size="icon"
             variant={libraryView === 'grid' ? 'secondary' : 'ghost'}
             onClick={() => void setLibraryView('grid')}
@@ -233,6 +235,7 @@ export function LibraryPage() {
             <GridIcon />
           </Button>
           <Button
+            data-testid="library-view-list"
             size="icon"
             variant={libraryView === 'list' ? 'secondary' : 'ghost'}
             onClick={() => void setLibraryView('list')}
@@ -316,7 +319,12 @@ export function LibraryPage() {
               {t('library.filterEmptyDescription')}
             </StatusMessage>
           ) : books.length > 0 ? (
-            <section aria-labelledby="library-all-heading" className="flex flex-col gap-3">
+            <section
+              data-testid="library-section"
+              data-view={libraryView}
+              aria-labelledby="library-all-heading"
+              className="flex flex-col gap-3"
+            >
               {showLibrarySectionHeader && (
                 <header className="flex items-baseline justify-between gap-2 border-b pb-2">
                   <h2 id="library-all-heading" className="text-sm font-semibold">
@@ -328,6 +336,8 @@ export function LibraryPage() {
                 </header>
               )}
               <div
+                data-testid="library-books"
+                data-view={libraryView}
                 className={
                   libraryView === 'grid'
                     ? 'grid auto-rows-min grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4'

@@ -560,6 +560,7 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
         onScroll={handleScroll}
       >
         <pre
+          data-testid="txt-content"
           className="mx-auto whitespace-pre-wrap font-serif leading-relaxed text-foreground wrap-break-word"
           style={{
             fontSize: `${fontSize}px`,

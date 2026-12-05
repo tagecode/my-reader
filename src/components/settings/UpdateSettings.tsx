@@ -83,7 +83,12 @@ export function UpdateSettings() {
               version: status?.currentVersion || '—',
             })}
           </span>
-          <span data-testid="update-status" data-state={state} role="status">
+          <span
+            data-testid="update-status"
+            data-state={state}
+            data-reason={status?.reason ?? ''}
+            role="status"
+          >
             {message}
           </span>
         </div>

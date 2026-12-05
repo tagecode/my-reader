@@ -26,6 +26,7 @@ export function RecentReadingSection({
 
   return (
     <section
+      data-testid="recent-section"
       aria-labelledby="library-recent-heading"
       className="rounded-xl border border-primary/20 bg-primary/5 p-4 dark:border-primary/30 dark:bg-primary/10"
     >

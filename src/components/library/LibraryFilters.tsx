@@ -28,6 +28,7 @@ export function LibraryFilters() {
         </Label>
         <select
           id="library-sort"
+          data-testid="library-sort"
           className={selectClassName}
           value={librarySort}
           disabled={importing}
@@ -48,6 +49,7 @@ export function LibraryFilters() {
         </Label>
         <select
           id="library-format"
+          data-testid="library-format"
           className={selectClassName}
           value={libraryFormatFilter}
           disabled={importing}
@@ -67,6 +69,7 @@ export function LibraryFilters() {
         </Label>
         <select
           id="library-status"
+          data-testid="library-status"
           className={selectClassName}
           value={libraryStatusFilter}
           disabled={importing}

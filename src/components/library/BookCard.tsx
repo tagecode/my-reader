@@ -100,6 +100,7 @@ export function BookCard({
 
   const favoriteButton = onToggleFavorite ? (
     <Button
+      data-testid="book-favorite"
       size="icon"
       variant={isFavorite ? 'secondary' : 'outline'}
       aria-label={favoriteLabel}
@@ -113,6 +114,7 @@ export function BookCard({
   const clearRecentButton =
     isRecent && onClearRecent ? (
       <Button
+        data-testid="book-clear-recent"
         size="icon"
         variant="outline"
         aria-label={t('library.clearRecentLabel', { title: book.title })}
@@ -153,14 +155,23 @@ export function BookCard({
           </div>
         </div>
         <div className="flex shrink-0 gap-2">
-          <Button size="sm" onClick={() => onOpen(book)}>
+          <Button
+            data-testid="book-read"
+            size="sm"
+            onClick={() => onOpen(book)}
+          >
             <BookOpenIcon />
             {readLabel}
           </Button>
           {favoriteButton}
           {clearRecentButton}
           {onRemove && !isRecent && (
-            <Button size="sm" variant="outline" onClick={() => onRemove(book)}>
+            <Button
+              data-testid="book-remove"
+              size="sm"
+              variant="outline"
+              onClick={() => onRemove(book)}
+            >
               <Trash2Icon />
             </Button>
           )}
@@ -196,14 +207,24 @@ export function BookCard({
         </span>
       </CardContent>
       <CardFooter className="gap-2 pb-4">
-        <Button className="flex-1" size="sm" onClick={() => onOpen(book)}>
+        <Button
+          data-testid="book-read"
+          className="flex-1"
+          size="sm"
+          onClick={() => onOpen(book)}
+        >
           <BookOpenIcon />
           {readLabel}
         </Button>
         {favoriteButton}
         {clearRecentButton}
         {onRemove && !isRecent && (
-          <Button size="icon" variant="outline" onClick={() => onRemove(book)}>
+          <Button
+            data-testid="book-remove"
+            size="icon"
+            variant="outline"
+            onClick={() => onRemove(book)}
+          >
             <Trash2Icon />
           </Button>
         )}

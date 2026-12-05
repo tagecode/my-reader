@@ -45,6 +45,7 @@ function ReadingSettingsForm({
           <Label htmlFor="fontSize">{t('settings.fontSizeLabel')}</Label>
           <Input
             id="fontSize"
+            data-testid="font-size-input"
             type="number"
             min={12}
             max={32}
@@ -55,6 +56,7 @@ function ReadingSettingsForm({
           <Label htmlFor="readingWidth">{t('settings.readingWidthLabel')}</Label>
           <Input
             id="readingWidth"
+            data-testid="reading-width-input"
             type="number"
             min={480}
             max={1200}
@@ -65,6 +67,7 @@ function ReadingSettingsForm({
         </div>
         <div className="flex flex-wrap items-center gap-2 border-t pt-4">
           <Button
+            data-testid="save-reading"
             className="w-fit"
             onClick={() => void onPersist({ fontSize, readingWidth })}
           >
@@ -135,6 +138,7 @@ function LibraryViewSettings({
       </CardHeader>
       <CardContent className="flex flex-wrap gap-2">
         <Button
+          data-testid="library-layout-list"
           variant={libraryView === 'list' ? 'default' : 'outline'}
           onClick={() => void onLibraryViewChange('list')}
         >
@@ -142,6 +146,7 @@ function LibraryViewSettings({
           {t('settings.libraryLayoutList')}
         </Button>
         <Button
+          data-testid="library-layout-grid"
           variant={libraryView === 'grid' ? 'default' : 'outline'}
           onClick={() => void onLibraryViewChange('grid')}
         >
