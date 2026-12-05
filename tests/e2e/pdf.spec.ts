@@ -1,0 +1,106 @@
+import { expect, test } from '@playwright/test'
+import type { ElectronApplication, Page } from '@playwright/test'
+import {
+  bookCard,
+  cleanDataDir,
+  createDataDir,
+  importPaths,
+  launchApp,
+  openBookByCard,
+} from './support'
+import { writePdfFixture } from './fixtures'
+
+/**
+ * PDF 阅读验收：页码显示、缩放、设置浮层不挤压版面、输入跳页、重开恢复。
+ * pdf.js 按需渲染页面，断言前需要等待目标页 canvas 出现。
+ */
+test.describe.configure({ mode: 'serial' })
+
+test.describe('PDF reading', () => {
+  let app: ElectronApplication
+  let page: Page
+  let dataDir: string
+  let bookId = ''
+
+  const subtitle = () => page.getByTestId('reader-subtitle')
+  const zoomLabel = () => page.getByTestId('pdf-zoom')
+
+  const savedPosition = async () => {
+    const saved = await page.evaluate(
+      (id) => window.electronAPI.getProgress(id),
+      bookId,
+    )
+    return JSON.parse(saved?.position ?? '{}') as { page?: number; scale?: number }
+  }
+
+  test.beforeAll(async () => {
+    dataDir = createDataDir('pdf')
+    const pdf = writePdfFixture(dataDir)
+    ;({ app, page } = await launchApp(dataDir))
+
+    const result = await importPaths(page, [pdf])
+    expect(result.errors).toHaveLength(0)
+    await page.reload()
+
+    const books = await page.evaluate(() => window.electronAPI.listBooks())
+    bookId = books.find((item) => item.title === 'e2e-document')!.id
+    await openBookByCard(page, bookId)
+  })
+
+  test.afterAll(async () => {
+    await app?.close()
+    cleanDataDir(dataDir)
+  })
+
+  test('shows the page count and zooms in and out', async () => {
+    await expect(page.getByTestId('pdf-scroll')).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByTestId('pdf-page-total')).toContainText('3', {
+      timeout: 30_000,
+    })
+    await expect.poll(async () => await subtitle().innerText()).toContain('Page 1')
+
+    await expect(zoomLabel()).toHaveText('120%')
+    await page.getByTestId('pdf-zoom-in').click()
+    await expect.poll(() => zoomLabel().innerText()).toBe('130%')
+    await page.getByTestId('pdf-zoom-out').click()
+    await expect.poll(() => zoomLabel().innerText()).toBe('120%')
+  })
+
+  test('settings overlay does not resize the page area', async () => {
+    const before = await page.getByTestId('pdf-scroll').boundingBox()
+    expect(before).toBeTruthy()
+
+    await page.getByTestId('reader-settings').click()
+    const after = await page.getByTestId('pdf-scroll').boundingBox()
+    await page.getByTestId('reader-settings').click()
+
+    expect(after!.width).toBeCloseTo(before!.width, 0)
+    expect(after!.height).toBeCloseTo(before!.height, 0)
+  })
+
+  test('jumping to a page updates the label and saved position', async () => {
+    await page.getByTestId('pdf-page-input').fill('3')
+    await page.getByTestId('pdf-page-input').press('Enter')
+
+    await expect.poll(async () => await subtitle().innerText(), {
+      timeout: 20_000,
+    }).toContain('Page 3')
+    await expect(page.locator('[data-page-wrapper="3"] canvas')).toBeVisible({
+      timeout: 20_000,
+    })
+    await expect.poll(async () => (await savedPosition()).page, {
+      timeout: 15_000,
+    }).toBe(3)
+  })
+
+  test('page and zoom are restored after reopening', async () => {
+    await page.getByTestId('reader-back').click()
+    await expect(bookCard(page, bookId)).toBeVisible({ timeout: 20_000 })
+
+    await openBookByCard(page, bookId)
+    await expect.poll(async () => await subtitle().innerText(), {
+      timeout: 30_000,
+    }).toContain('Page 3')
+    await expect(zoomLabel()).toHaveText('120%')
+  })
+})
