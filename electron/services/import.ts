@@ -4,25 +4,34 @@ import { createBook, detectFormat } from '../db/books'
 import { saveCover } from './covers'
 import { extractMetadata } from './metadata'
 
+/** 可跨进程传输的导入错误码；渲染层负责翻译，主进程不得返回面向用户的文案 */
+export type ImportErrorCode =
+  | 'UNSUPPORTED_FORMAT'
+  | 'NOT_A_FILE'
+  | 'DUPLICATE'
+  | 'UNKNOWN'
+
+export interface ImportBookError {
+  path: string
+  code: ImportErrorCode
+}
+
 export interface ImportResult {
   success: boolean
   bookId?: string
-  error?: string
+  errorCode?: ImportErrorCode
 }
 
 export async function importBookFromPath(filePath: string): Promise<ImportResult> {
   try {
     const format = detectFormat(filePath)
     if (!format) {
-      return {
-        success: false,
-        error: '不支持的格式，MVP 仅支持 EPUB、TXT、PDF',
-      }
+      return { success: false, errorCode: 'UNSUPPORTED_FORMAT' }
     }
 
     const stat = await fs.stat(filePath)
     if (!stat.isFile()) {
-      return { success: false, error: '路径不是有效文件' }
+      return { success: false, errorCode: 'NOT_A_FILE' }
     }
 
     const meta = await extractMetadata(filePath, format)
@@ -45,26 +54,27 @@ export async function importBookFromPath(filePath: string): Promise<ImportResult
 
     return { success: true, bookId: book.id }
   } catch (err) {
-    const message = err instanceof Error ? err.message : '导入失败'
+    const message = err instanceof Error ? err.message : String(err)
     if (message.includes('UNIQUE')) {
-      return { success: false, error: '该书籍已在书库中' }
+      return { success: false, errorCode: 'DUPLICATE' }
     }
-    return { success: false, error: message }
+    console.error('[import] failed to import', filePath, err)
+    return { success: false, errorCode: 'UNKNOWN' }
   }
 }
 
 export async function importBooksFromPaths(
   filePaths: string[],
-): Promise<{ imported: string[]; errors: { path: string; error: string }[] }> {
+): Promise<{ imported: string[]; errors: ImportBookError[] }> {
   const imported: string[] = []
-  const errors: { path: string; error: string }[] = []
+  const errors: ImportBookError[] = []
 
   for (const filePath of filePaths) {
     const result = await importBookFromPath(filePath)
     if (result.success && result.bookId) {
       imported.push(result.bookId)
     } else {
-      errors.push({ path: filePath, error: result.error ?? '未知错误' })
+      errors.push({ path: filePath, code: result.errorCode ?? 'UNKNOWN' })
     }
   }
 

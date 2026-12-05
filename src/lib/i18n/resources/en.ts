@@ -78,6 +78,13 @@ export const en = {
     failedTitle: 'Import failed',
     allFailed: 'All {{count}} file(s) failed to import',
     fileError: '{{name}}: {{error}}',
+    dialogFilter: 'E-books',
+    errors: {
+      unsupportedFormat: 'Unsupported format; only EPUB, TXT and PDF are supported',
+      notAFile: 'This path is not a valid file',
+      duplicate: 'This book is already in your library',
+      unknown: 'Import failed, please try again',
+    },
   },
   reader: {
     opening: 'Opening book…',

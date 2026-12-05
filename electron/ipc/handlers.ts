@@ -31,9 +31,7 @@ import {
 } from '../services/txt'
 import { toMyReaderUrl } from '../protocol'
 
-const SUPPORTED_FILTERS = [
-  { name: '电子书', extensions: ['epub', 'txt', 'pdf'] },
-]
+const SUPPORTED_EXTENSIONS = ['epub', 'txt', 'pdf']
 
 export function registerIpcHandlers(): void {
   initDatabase()
@@ -98,10 +96,15 @@ export function registerIpcHandlers(): void {
     },
   )
 
-  ipcMain.handle('books:importDialog', async () => {
+  ipcMain.handle('books:importDialog', async (_event, filterName?: unknown) => {
+    // 对话框过滤器名称由渲染层按当前语言传入，主进程不硬编码文案
+    const name =
+      typeof filterName === 'string' && filterName.trim().length > 0
+        ? filterName
+        : 'E-books'
     const result = await dialog.showOpenDialog({
       properties: ['openFile', 'multiSelections'],
-      filters: SUPPORTED_FILTERS,
+      filters: [{ name, extensions: SUPPORTED_EXTENSIONS }],
     })
     if (result.canceled || result.filePaths.length === 0) {
       return { imported: [], errors: [] }

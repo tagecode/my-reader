@@ -78,6 +78,13 @@ export const zhTW = {
     failedTitle: '匯入失敗',
     allFailed: '{{count}} 個檔案均未能匯入',
     fileError: '{{name}}：{{error}}',
+    dialogFilter: '電子書',
+    errors: {
+      unsupportedFormat: '不支援的格式，MVP 僅支援 EPUB、TXT、PDF',
+      notAFile: '路徑不是有效檔案',
+      duplicate: '該書籍已在書庫中',
+      unknown: '匯入失敗，請重試',
+    },
   },
   reader: {
     opening: '正在開啟書籍…',

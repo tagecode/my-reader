@@ -78,6 +78,13 @@ export const zhCN = {
     failedTitle: '导入失败',
     allFailed: '{{count}} 个文件均未能导入',
     fileError: '{{name}}：{{error}}',
+    dialogFilter: '电子书',
+    errors: {
+      unsupportedFormat: '不支持的格式，MVP 仅支持 EPUB、TXT、PDF',
+      notAFile: '路径不是有效文件',
+      duplicate: '该书籍已在书库中',
+      unknown: '导入失败，请重试',
+    },
   },
   reader: {
     opening: '正在打开书籍…',

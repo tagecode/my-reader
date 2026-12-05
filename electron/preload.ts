@@ -17,7 +17,8 @@ const api = {
     ipcRenderer.invoke('books:setFavorite', bookId, favorite) as Promise<unknown>,
   getBook: (id: string) => ipcRenderer.invoke('books:get', id),
   removeBook: (id: string) => ipcRenderer.invoke('books:remove', id),
-  importDialog: () => ipcRenderer.invoke('books:importDialog'),
+  importDialog: (filterName?: string) =>
+    ipcRenderer.invoke('books:importDialog', filterName),
   importPaths: (paths: string[]) =>
     ipcRenderer.invoke('books:importPaths', paths),
   readFileBase64: (filePath: string) =>

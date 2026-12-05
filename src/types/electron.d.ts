@@ -1,4 +1,10 @@
 import type { ElectronAPI } from '../../electron/preload'
+import type {
+  ImportBookError,
+  ImportErrorCode,
+} from '../../electron/services/import'
+
+export type { ImportBookError, ImportErrorCode }
 
 export type {
   LibraryFormatFilter,
@@ -43,7 +49,7 @@ export interface Bookmark {
 
 export interface ImportBooksResult {
   imported: string[]
-  errors: { path: string; error: string }[]
+  errors: ImportBookError[]
 }
 
 declare global {
