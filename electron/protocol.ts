@@ -2,6 +2,7 @@ import { protocol } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
 import { Readable } from 'node:stream'
+import { assertBookFileAccess } from './services/book-access'
 
 export function registerLocalFileProtocol(): void {
   protocol.registerSchemesAsPrivileged([
@@ -39,7 +40,12 @@ function resolveFilePath(requestUrl: string): string | null {
     url.searchParams.get('path') ?? url.pathname.slice(1),
   )
   if (!filePath || !fs.existsSync(filePath)) return null
-  return filePath
+  try {
+    // 只允许书库内文件，避免 myreader:// 成为任意文件读取通道
+    return assertBookFileAccess(filePath)
+  } catch {
+    return null
+  }
 }
 
 function parseRangeHeader(

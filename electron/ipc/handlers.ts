@@ -22,6 +22,7 @@ import {
   setSetting,
 } from '../db/settings'
 import { importBooksFromPaths } from '../services/import'
+import { assertBookFileAccess } from '../services/book-access'
 import {
   detectTxtEncoding,
   getTxtFileInfo,
@@ -113,22 +114,22 @@ export function registerIpcHandlers(): void {
   )
 
   ipcMain.handle('books:readFile', async (_event, filePath: string) => {
-    const buffer = await fs.readFile(filePath)
+    const buffer = await fs.readFile(assertBookFileAccess(filePath))
     return buffer.toString('base64')
   })
 
   /** PDF 完整读入内存，避免自定义协议流式加载导致空白页 */
   ipcMain.handle('pdf:readBuffer', async (_event, filePath: string) => {
-    const buffer = await fs.readFile(filePath)
+    const buffer = await fs.readFile(assertBookFileAccess(filePath))
     return Uint8Array.from(buffer)
   })
 
   ipcMain.handle('books:toFileUrl', (_event, filePath: string) =>
-    toMyReaderUrl(filePath),
+    toMyReaderUrl(assertBookFileAccess(filePath)),
   )
 
   ipcMain.handle('txt:detectEncoding', async (_event, filePath: string) => {
-    const handle = await fs.open(filePath, 'r')
+    const handle = await fs.open(assertBookFileAccess(filePath), 'r')
     try {
       const stat = await handle.stat()
       const size = Math.min(stat.size, 64 * 1024)
@@ -141,7 +142,7 @@ export function registerIpcHandlers(): void {
   })
 
   ipcMain.handle('txt:getInfo', (_event, filePath: string) =>
-    getTxtFileInfo(filePath),
+    getTxtFileInfo(assertBookFileAccess(filePath)),
   )
 
   ipcMain.handle(
@@ -152,13 +153,19 @@ export function registerIpcHandlers(): void {
       encoding: string,
       byteOffset: number,
       maxBytes?: number,
-    ) => readTxtChunk(filePath, encoding, byteOffset, maxBytes),
+    ) =>
+      readTxtChunk(
+        assertBookFileAccess(filePath),
+        encoding,
+        byteOffset,
+        maxBytes,
+      ),
   )
 
   ipcMain.handle(
     'txt:read',
     async (_event, filePath: string, encoding: string) =>
-      readTxtFile(filePath, encoding),
+      readTxtFile(assertBookFileAccess(filePath), encoding),
   )
 
   ipcMain.handle(
