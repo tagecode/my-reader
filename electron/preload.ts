@@ -103,7 +103,9 @@ const api = {
       ipcRenderer.removeListener('updater:status', listener)
     }
   },
-  onOpenFiles: (callback: (paths: string[]) => void) => {    const listener = (_event: Electron.IpcRendererEvent, paths: string[]) =>
+  consumeOpenFiles: () => ipcRenderer.invoke('app:consumeOpenFiles') as Promise<string[]>,
+  onOpenFiles: (callback: (paths: string[]) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, paths: string[]) =>
       callback(paths)
     ipcRenderer.on('app:openFiles', listener)
     return () => {

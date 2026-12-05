@@ -573,7 +573,8 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
   )
 
   useEffect(() => {
-    if (!isReadyRef.current || docLoading || numPages === 0) return
+    // 依赖 docReady 而非 isReadyRef：isReadyRef 在 rAF 里才置位，effect 可能先于它执行导致键盘失灵
+    if (docLoading || !docReady || numPages === 0) return
 
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement
@@ -609,7 +610,7 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [docLoading, numPages, getCurrentPage, goToPage])
+  }, [docLoading, docReady, numPages, getCurrentPage, goToPage])
 
   if (error) {
     return (

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu, shell } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -70,6 +70,11 @@ function createWindow(): void {
 
 function sendOpenFiles(paths: string[]) {
   if (!mainWindow) return
+  // 渲染层尚未订阅时先排队，由 app:consumeOpenFiles 拉取，避免消息丢失
+  if (mainWindow.webContents.isLoading()) {
+    pendingOpenFiles.push(...paths)
+    return
+  }
   mainWindow.webContents.send('app:openFiles', paths)
 }
 
@@ -95,10 +100,8 @@ if (!gotLock) {
     registerUpdaterIpc()
     createWindow()
 
-    if (pendingOpenFiles.length > 0) {
-      sendOpenFiles([...pendingOpenFiles])
-      pendingOpenFiles.length = 0
-    }
+    // 渲染层挂载后主动拉取启动参数中的文件：webContents.send 可能早于 React effect 订阅
+    ipcMain.handle('app:consumeOpenFiles', () => pendingOpenFiles.splice(0))
 
     scheduleStartupUpdateCheck()
 

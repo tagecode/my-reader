@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
 import { AppShell } from '@/components/layout/AppShell'
 import { LibraryPage } from '@/pages/LibraryPage'
 import { ReaderPage } from '@/pages/ReaderPage'
@@ -21,26 +21,37 @@ function App() {
     void loadSettings()
   }, [loadSettings])
 
-  useEffect(() => {
-    if (!window.electronAPI?.onOpenFiles) return
-    const unsubscribe = window.electronAPI.onOpenFiles((paths) => {
+  const openPaths = useCallback(
+    (paths: string[]) => {
+      if (paths.length === 0) return
       setImporting(true)
       void importBookPaths(paths)
         .then(async (result) => {
           const feedback = formatImportFeedback(result)
           await loadBooks()
           if (feedback && result.imported.length > 0) {
-            const firstId = result.imported[0]
-            setCurrentBookId(firstId)
+            setCurrentBookId(result.imported[0]!)
             setPage('reader')
           }
         })
         .finally(() => setImporting(false))
+    },
+    [loadBooks, setImporting, setCurrentBookId, setPage],
+  )
+
+  // 运行期通过文件关联/第二实例打开
+  useEffect(() => {
+    if (!window.electronAPI?.onOpenFiles) return
+    return window.electronAPI.onOpenFiles(openPaths)
+  }, [openPaths])
+
+  // 启动参数中的文件：主进程在渲染层订阅前就可能已排队，这里主动拉取
+  useEffect(() => {
+    if (!window.electronAPI?.consumeOpenFiles) return
+    void window.electronAPI.consumeOpenFiles().then((paths) => {
+      if (paths.length > 0) openPaths(paths)
     })
-    return () => {
-      unsubscribe()
-    }
-  }, [loadBooks, setImporting, setCurrentBookId, setPage])
+  }, [openPaths])
 
   return (
     <AppShell>

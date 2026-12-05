@@ -55,6 +55,10 @@ export async function importBookFromPath(filePath: string): Promise<ImportResult
     return { success: true, bookId: book.id }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
+    const code = (err as NodeJS.ErrnoException | null)?.code
+    if (code === 'ENOENT' || code === 'EACCES' || code === 'EISDIR') {
+      return { success: false, errorCode: 'NOT_A_FILE' }
+    }
     if (message.includes('UNIQUE')) {
       return { success: false, errorCode: 'DUPLICATE' }
     }
