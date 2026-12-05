@@ -553,6 +553,7 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
       </div>
       <div
         ref={scrollRef}
+        data-testid="txt-scroll"
         className="min-h-0 flex-1 overflow-y-auto bg-background px-6 py-8 text-foreground outline-none"
         tabIndex={0}
         title={t('reader.txtKeysHint')}

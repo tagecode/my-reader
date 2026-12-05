@@ -33,7 +33,9 @@
     "dist:mac": "pnpm dist --mac",
     "dist:win": "pnpm dist --win",
     "dist:linux": "pnpm dist --linux",
-    "test:mvp": "node ./scripts/run-test-mvp.mjs"
+    "test:mvp": "node ./scripts/run-test-mvp.mjs",
+    "test:e2e": "playwright test",
+    "e2e": "pnpm build && pnpm test:e2e"
   },
   "dependencies": {
     "@fontsource/noto-sans-sc": "^5.2.9",
@@ -69,6 +71,7 @@
     "@babel/core": "^7.29.0",
     "@electron/rebuild": "^4.0.4",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@rolldown/plugin-babel": "^0.2.3",
     "@tailwindcss/vite": "^4.3.0",
     "@types/babel__core": "^7.20.5",

@@ -99,12 +99,14 @@ function ThemeSettings({
       </CardHeader>
       <CardContent className="flex gap-2">
         <Button
+          data-testid="theme-light"
           variant={theme === 'light' ? 'default' : 'outline'}
           onClick={() => void onThemeChange('light')}
         >
           {t('reader.dayMode')}
         </Button>
         <Button
+          data-testid="theme-dark"
           variant={theme === 'dark' ? 'default' : 'outline'}
           onClick={() => void onThemeChange('dark')}
         >
@@ -170,6 +172,7 @@ function LanguageSettings({
           <Button
             key={value}
             variant={locale === value ? 'default' : 'outline'}
+            data-testid={`locale-${value}`}
             onClick={() => void onLocaleChange(value)}
           >
             {t(labelKey)}
@@ -248,9 +251,15 @@ export function SettingsPage() {
 
         <Tabs defaultValue="reading" className="flex flex-col gap-4">
           <TabsList className="w-fit">
-            <TabsTrigger value="reading">{t('settings.tabReading')}</TabsTrigger>
-            <TabsTrigger value="general">{t('settings.tabGeneral')}</TabsTrigger>
-            <TabsTrigger value="data">{t('settings.tabData')}</TabsTrigger>
+            <TabsTrigger value="reading" data-testid="settings-tab-reading">
+              {t('settings.tabReading')}
+            </TabsTrigger>
+            <TabsTrigger value="general" data-testid="settings-tab-general">
+              {t('settings.tabGeneral')}
+            </TabsTrigger>
+            <TabsTrigger value="data" data-testid="settings-tab-data">
+              {t('settings.tabData')}
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="reading" className="flex flex-col gap-4">

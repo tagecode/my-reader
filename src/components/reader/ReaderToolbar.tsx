@@ -37,6 +37,7 @@ export function ReaderToolbar({
       <Button
         variant="ghost"
         size="icon"
+        data-testid="reader-back"
         onClick={onBack}
         aria-label={t('reader.backToLibrary')}
       >
@@ -74,6 +75,7 @@ export function ReaderToolbar({
         <Button
           variant="ghost"
           size="icon"
+          data-testid="reader-settings"
           onClick={onToggleSettings}
           aria-label={t('reader.readerSettings')}
         >

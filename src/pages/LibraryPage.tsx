@@ -200,6 +200,7 @@ export function LibraryPage() {
 
   return (
     <div
+      data-testid="library-page"
       className="relative flex min-h-0 flex-1 flex-col gap-4 p-4"
       onDragOver={(e) => {
         e.preventDefault()
@@ -241,7 +242,11 @@ export function LibraryPage() {
             <ListIcon />
           </Button>
         </div>
-        <Button onClick={() => void handleImport()} disabled={importing}>
+        <Button
+          data-testid="import-button"
+          onClick={() => void handleImport()}
+          disabled={importing}
+        >
           <UploadIcon />
           {importing ? t('common.importing') : t('common.import')}
         </Button>

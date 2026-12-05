@@ -37,6 +37,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={id}
               variant={page === id ? 'default' : 'ghost'}
               size="sm"
+              data-testid={`nav-${id}`}
               onClick={() => setPage(id)}
             >
               <Icon />

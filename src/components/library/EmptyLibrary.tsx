@@ -17,6 +17,7 @@ export function EmptyLibrary({
 
   return (
     <div
+      data-testid="library-empty"
       className={`flex flex-1 flex-col items-center justify-center gap-4 rounded-xl border border-dashed p-12 text-center transition-colors ${
         dragActive ? 'border-primary bg-accent/30' : 'border-muted-foreground/30'
       }`}

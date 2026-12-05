@@ -126,6 +126,9 @@ export function BookCard({
   if (view === 'list') {
     return (
       <div
+        data-testid="book-card"
+        data-book-id={book.id}
+        data-format={book.format}
         className={cn(
           'flex items-center gap-4 rounded-lg border p-3',
           isRecent
@@ -168,6 +171,9 @@ export function BookCard({
 
   return (
     <Card
+      data-testid="book-card"
+      data-book-id={book.id}
+      data-format={book.format}
       className={cn(
         'overflow-hidden py-0',
         isRecent && 'border-primary/25 bg-primary/5 dark:bg-primary/10',
