@@ -7,7 +7,7 @@
 - 对应标准：[`docs/MVP.md` §6](MVP.md)（ACC-001 ~ ACC-012）
 - 自动化已覆盖项见文末「附录」，无需重复人工验证
 
-> 标注：🤖 = 已由 `pnpm test:e2e` 覆盖；🙋 = 必须在真实安装包 / 真实文件 / 视觉判断下人工确认。
+> 标注：🤖 = 已由 `pnpm test:unit` / `pnpm test:integration` / `pnpm test:e2e` 覆盖；🙋 = 必须在真实安装包 / 真实文件 / 视觉判断下人工确认。
 
 ## 0. 准备
 
@@ -157,7 +157,7 @@
 
 ## 附录：自动化已覆盖（无需人工重复）
 
-由 `pnpm test:mvp`（主进程/数据层，10 通过 / 5 部分 / 0 失败）与 `pnpm test:e2e`（Electron UI，27 个用例全部通过）覆盖：
+由 `pnpm test:mvp`（主进程/数据层，10 通过 / 5 部分 / 0 失败）、`pnpm test:unit`（49 个纯逻辑用例）、`pnpm test:integration`（16 个 electronAPI/IPC/数据库用例）与 `pnpm test:e2e`（Electron UI，38 个用例全部通过）覆盖：
 
 - ACC-001 导入链路：IPC 导入、错误码（`UNSUPPORTED_FORMAT` / `DUPLICATE` / `BOOK_ACCESS_DENIED`）、原生对话框导入
 - ACC-002 书库：列表展示、搜索、排序、格式/状态筛选、收藏、最近阅读与清除、移除确认、网格/列表切换
@@ -171,8 +171,9 @@
 - ACC-010 2MB TXT 分块读取性能（数据层）
 - ACC-011 数据库落盘位置
 - ACC-012 语言切换、`lang` 属性、重启后保持
-- 打包应用启动、版本号与数据目录；绿色版更新面板提示「不支持自动更新」
+- 打包应用启动、版本号与数据目录；绿色版更新面板提示「不支持自动更新」；启动参数直接打开文件
+- 书签创建/列表/删除、TXT 编码切换、设置恢复默认、PDF 键盘翻页与 Ctrl+滚轮缩放
 
-用例分布：app 7、library 7、epub 3、pdf 4、reader-settings 3、persistence 1、packaged 1、portable 1。本地运行：`pnpm build && pnpm test:e2e`；CI 见 `.github/workflows/playwright.yml`。
+用例分布：e2e 38（app 7、library 7、epub 3、epub-toc-search 1、pdf 4、pdf-interactions 2、reader-settings 3、bookmarks 3、txt-encoding 3、startup 1、settings-reset 1、persistence 1、packaged 1、portable 1），unit 49，integration 16。本地运行：`pnpm test:unit`、`pnpm test:integration`、`pnpm test:e2e`（后两者需先 `pnpm build`），说明见 `docs/TESTING.md`；CI 见 `.github/workflows/playwright.yml`。
 
 > 本清单仅覆盖需要真实安装包、真实书籍或视觉判断的项；自动化项若在本次验收中仍想抽查，可参考 `docs/SPRINT-8.md`。

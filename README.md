@@ -107,7 +107,10 @@ pnpm install
 | `pnpm typecheck` | TypeScript 类型检查 |
 | `pnpm lint` | ESLint 检查 |
 | `pnpm test:mvp` | MVP 验收自动化测试（主进程 / DB / 编码 / i18n） |
+| `pnpm test:unit` | 单元测试（Playwright unit project，无需构建） |
+| `pnpm test:integration` | 集成测试（electronAPI/IPC/数据库，需先 `pnpm build`） |
 | `pnpm test:e2e` | Electron E2E（Playwright，需先 `pnpm build`） |
+| `pnpm test` | 构建后依次运行单元 / 集成 / E2E 三层 |
 | `pnpm e2e` | 构建后运行 Electron E2E |
 | `pnpm pack:dir` | 本地打包（不生成安装程序，输出到 `release/`） |
 | `pnpm dist` | 完整打包（当前平台安装包） |
@@ -176,6 +179,7 @@ pnpm test:mvp
 | [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md) | 已知问题与限制 |
 | [docs/SPRINT-8.md](docs/SPRINT-8.md) | 发布前验收清单 |
 | [docs/MVP-ACCEPTANCE-CHECKLIST.md](docs/MVP-ACCEPTANCE-CHECKLIST.md) | MVP 人工验收清单（可勾选） |
+| [docs/TESTING.md](docs/TESTING.md) | 三层测试体系说明（单元 / 集成 / E2E） |
 
 ## 已知限制
 

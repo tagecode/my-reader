@@ -35,6 +35,23 @@ jobs:
       - name: Build app
         run: pnpm build
 
+      - name: Run unit tests
+        run: pnpm test:unit
+        env:
+          CI: 'true'
+
+      - name: Run integration tests (Windows)
+        if: runner.os == 'Windows'
+        run: pnpm test:integration
+        env:
+          CI: 'true'
+
+      - name: Run integration tests (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" pnpm test:integration
+        env:
+          CI: 'true'
+
       # Electron 自带 Chromium，无需 playwright install；Linux 需要虚拟显示
       - name: Run Electron E2E (Windows)
         if: runner.os == 'Windows'
