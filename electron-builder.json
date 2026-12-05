@@ -3,7 +3,14 @@
   "appId": "com.tagecode.myreader",
   "productName": "摸鱼阅读器",
   "copyright": "Copyright © 2026 My Reader",
-  "publish": null,
+  "publish": [
+    {
+      "provider": "github",
+      "owner": "tagecode",
+      "repo": "my-reader",
+      "releaseType": "release"
+    }
+  ],
   "forceCodeSigning": false,
   "directories": {
     "output": "release",
@@ -35,9 +42,8 @@
     }
   },
   "win": {
-    "artifactName": "MyReader-v${version}-win-${arch}.${ext}",
     "icon": "build/icon.ico",
-    "target": ["nsis"]
+    "target": ["nsis", "portable"]
   },
   "linux": {
     "artifactName": "MyReader-v${version}-linux-${arch}.${ext}",
@@ -47,6 +53,7 @@
     "maintainer": "My Reader"
   },
   "nsis": {
+    "artifactName": "MyReader-v${version}-win-${arch}-setup.${ext}",
     "oneClick": false,
     "allowToChangeInstallationDirectory": true,
     "createDesktopShortcut": true,
@@ -54,6 +61,9 @@
     "uninstallDisplayName": "${productName} v${version}",
     "installerIcon": "build/icon.ico",
     "uninstallerIcon": "build/icon.ico"
+  },
+  "portable": {
+    "artifactName": "MyReader-v${version}-win-${arch}-portable.${ext}"
   },
   "fileAssociations": [
     {
