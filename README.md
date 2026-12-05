@@ -103,6 +103,8 @@ pnpm install
 | `pnpm typecheck` | TypeScript 类型检查 |
 | `pnpm lint` | ESLint 检查 |
 | `pnpm test:mvp` | MVP 验收自动化测试（主进程 / DB / 编码 / i18n） |
+| `pnpm test:e2e` | Electron E2E（Playwright，需先 `pnpm build`） |
+| `pnpm e2e` | 构建后运行 Electron E2E |
 | `pnpm pack:dir` | 本地打包（不生成安装程序，输出到 `release/`） |
 | `pnpm dist` | 完整打包（当前平台安装包） |
 | `pnpm dist:mac` | 仅 macOS |

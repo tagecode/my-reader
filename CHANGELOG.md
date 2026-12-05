@@ -24,6 +24,10 @@ Phase 2 功能与阅读体验增强。
 
 - 应用图标资源更新
 - 修复 ESLint 阻塞项（`useBookmarks`、`electron.d.ts` 类型导出）
+- **导入错误国际化** — 主进程改为返回稳定错误码（`UNSUPPORTED_FORMAT` / `NOT_A_FILE` / `DUPLICATE` / `UNKNOWN`），由渲染层按当前语言翻译，英文 / 繁中界面不再漏出中文报错
+- **进度不再丢失** — 阅读器卸载时立即 flush 未到防抖时间的进度（`useReadingProgress` 统一处理，EPUB / TXT / PDF 均生效）
+- **受控文件访问** — IPC 文件读取与 `myreader://` 协议仅允许书库内路径，越权返回 `BOOK_ACCESS_DENIED`
+- **Electron E2E** — 新增 `pnpm test:e2e`（Playwright 驱动真实 Electron），CI 在 Windows / Ubuntu 双平台运行；替换原先的 playwright.dev 示例脚手架
 
 ### 已知限制
 

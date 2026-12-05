@@ -103,6 +103,8 @@ pnpm install
 | `pnpm typecheck` | TypeScript type check |
 | `pnpm lint` | ESLint |
 | `pnpm test:mvp` | MVP acceptance tests (main process / DB / encoding / i18n) |
+| `pnpm test:e2e` | Electron E2E (Playwright; run `pnpm build` first) |
+| `pnpm e2e` | Build, then run Electron E2E |
 | `pnpm pack:dir` | Local pack without installer (output in `release/`) |
 | `pnpm dist` | Full package for the current platform |
 | `pnpm dist:mac` | macOS only |

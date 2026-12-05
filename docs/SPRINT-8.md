@@ -39,30 +39,35 @@ pnpm dist:linux    # Linux AppImage
 - 渲染进程：`contextIsolation: true`，`nodeIntegration: false`，`sandbox: true`
 - 仅通过 `preload` + `contextBridge` 暴露 `electronAPI`
 - 本地文件：`myreader://` 协议 + 主进程 IPC 读文件
+- 受控访问：IPC 文件读取与 `myreader://` 均只允许 `books` 表中已入库的路径（`electron/services/book-access.ts`），越权返回 `BOOK_ACCESS_DENIED`
 - IPC 白名单见 `electron/ipc/handlers.ts`（书籍、进度、设置、TXT/PDF 读取）
 
 ## MVP 验收清单（§6）
 
-自动化：`pnpm test:mvp`（2026-06-07，10 通过 / 5 部分 / 0 失败）。  
-打包应用上请对「待打包验证」项逐项人工勾选：
+自动化：
+- `pnpm test:mvp`（主进程/数据层，10 通过 / 5 部分 / 0 失败）
+- `pnpm test:e2e`（Electron UI，7 通过，含打包应用启动/版本校验；CI 在 Windows + Ubuntu 双平台运行，见 `.github/workflows/playwright.yml`）
+
+打包应用上请对仍标「待人工」的项逐项人工勾选：
 
 | 编号 | 验收项 | 状态 | 备注 |
 |------|--------|------|------|
-| ACC-001 | 导入 EPUB、TXT、PDF | 自动化通过 | `test:mvp` |
-| ACC-002 | 书库展示 | 自动化通过 | `test:mvp` |
-| ACC-003 | 打开并阅读 | 待打包验证 | 渲染需安装包确认 |
-| ACC-004 | 进度恢复 | 自动化通过 | `test:mvp` |
-| ACC-005 | 日夜主题 | 待打包验证 | 设置持久化已通过；DOM 切换需确认 |
-| ACC-006 | 字号与阅读宽度 | 待打包验证 | 设置键持久化已通过 |
-| ACC-007 | EPUB 目录跳转 | 待打包验证 | 组件已实现 |
-| ACC-008 | PDF 页码跳转 | 待打包验证 | 组件已实现 |
+| ACC-001 | 导入 EPUB、TXT、PDF | 自动化通过 | `test:mvp` + `test:e2e`（IPC 导入与错误码） |
+| ACC-002 | 书库展示 | 自动化通过 | `test:mvp` + `test:e2e` |
+| ACC-003 | 打开并阅读 | 自动化通过（TXT）；EPUB/PDF 待人工 | `test:e2e` 打开 TXT 并滚动 |
+| ACC-004 | 进度恢复 | 自动化通过 | `test:mvp` + `test:e2e`（含退出前 flush） |
+| ACC-005 | 日夜主题 | 自动化通过 | `test:e2e` 校验 DOM 与持久化 |
+| ACC-006 | 字号与阅读宽度 | 持久化自动化通过；即时生效待人工 | 设置键由 `test:mvp` 覆盖 |
+| ACC-007 | EPUB 目录跳转 | 待人工 | 组件已实现，E2E 未覆盖 |
+| ACC-008 | PDF 页码跳转 | 待人工 | 组件已实现，E2E 未覆盖 |
 | ACC-009 | TXT 中文编码 | 自动化通过 | `test:mvp` |
 | ACC-010 | 普通文件不卡死 | 自动化通过 | `test:mvp` |
 | ACC-011 | 数据仅存本机 | 自动化通过 | `test:mvp` |
-| ACC-012 | 界面语言：简中/繁中/英文；默认跟随系统；设置可切换；未支持系统语言时显示英文 | 自动化通过；UI 待打包验证 | 资源与持久化已通过 |
+| ACC-012 | 界面语言：简中/繁中/英文；默认跟随系统；设置可切换；未支持系统语言时显示英文 | 自动化通过 | `test:mvp` + `test:e2e`（切换与 `lang`） |
 
 ### v0.2.0 发布前额外检查（非 ACC 编号）
 
+- [x] Windows 安装包构建：`release/MyReader-v0.2.0-win-x64.exe`（265.2 MB，2026-12-05），打包应用经 `tests/e2e/packaged.spec.ts` 验证可启动、版本为 0.2.0、数据目录指向 `MYREADER_TEST_DATA`
 - [ ] 书签：添加、列表、删除、跳转（EPUB / TXT / PDF 各测一本）
 - [ ] 书库：最近阅读、筛选、排序
 - [ ] EPUB 大书（如 9MB+）：加载提示、目录搜索、翻页流畅
