@@ -215,4 +215,17 @@ test.describe('My Reader Electron', () => {
       .poll(() => page.evaluate(() => document.documentElement.lang))
       .toBe('en')
   })
+
+  test('update panel reports unsupported in unpackaged builds', async () => {
+    await page.locator('[data-testid="nav-settings"]').click()
+    await page.locator('[data-testid="settings-tab-general"]').click()
+
+    const status = page.locator('[data-testid="update-status"]')
+    await expect(status).toBeVisible()
+    await expect(status).toHaveAttribute('data-state', 'idle')
+
+    // 未打包时不得访问网络，直接返回 dev 原因
+    await page.locator('[data-testid="update-check"]').click()
+    await expect(status).toHaveAttribute('data-state', 'unsupported')
+  })
 })
