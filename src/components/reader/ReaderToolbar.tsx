@@ -55,6 +55,7 @@ export function ReaderToolbar({
       </div>
       {onAddBookmark && (
         <Button
+          data-testid="reader-add-bookmark"
           variant="ghost"
           size="icon"
           onClick={onAddBookmark}

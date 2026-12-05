@@ -53,9 +53,15 @@ export function ReaderSidebar({
         <div className="shrink-0 border-b p-2">
           <TabsList className="grid w-full grid-cols-2">
             {showToc && (
-              <TabsTrigger value="toc">{t('reader.toc')}</TabsTrigger>
+              <TabsTrigger data-testid="sidebar-tab-toc" value="toc">
+                {t('reader.toc')}
+              </TabsTrigger>
             )}
-            <TabsTrigger value="bookmarks" className={showToc ? undefined : 'col-span-2'}>
+            <TabsTrigger
+              data-testid="sidebar-tab-bookmarks"
+              value="bookmarks"
+              className={showToc ? undefined : 'col-span-2'}
+            >
               {t('reader.bookmarks')}
             </TabsTrigger>
           </TabsList>
@@ -70,6 +76,7 @@ export function ReaderSidebar({
               <div className="relative shrink-0">
                 <SearchIcon className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
                 <Input
+                  data-testid="toc-search"
                   className="h-8 pl-7 text-xs"
                   placeholder={t('reader.tocSearchPlaceholder', {
                     count: flatTocCount,
@@ -119,7 +126,12 @@ export function ReaderSidebar({
                     : position?.label
 
                 return (
-                  <li key={bookmark.id} className="group flex items-start gap-1">
+                  <li
+                    key={bookmark.id}
+                    data-testid="bookmark-item"
+                    data-bookmark-id={bookmark.id}
+                    className="group flex items-start gap-1"
+                  >
                     <button
                       type="button"
                       className="min-w-0 flex-1 rounded px-2 py-1.5 text-left hover:bg-accent"
@@ -133,6 +145,7 @@ export function ReaderSidebar({
                       )}
                     </button>
                     <Button
+                      data-testid="bookmark-remove"
                       variant="ghost"
                       size="icon"
                       className="size-7 shrink-0 opacity-0 group-hover:opacity-100"

@@ -536,6 +536,7 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
         {TXT_ENCODINGS.map((enc) => (
           <Button
             key={enc}
+            data-testid={`txt-encoding-${enc}`}
             size="sm"
             variant={encoding === enc ? 'secondary' : 'outline'}
             onClick={() => void reloadWithEncoding(enc)}

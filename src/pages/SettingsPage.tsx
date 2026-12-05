@@ -74,6 +74,7 @@ function ReadingSettingsForm({
             {t('settings.saveReading')}
           </Button>
           <Button
+            data-testid="reset-settings"
             variant="outline"
             className="w-fit"
             onClick={() => void onReset()}
