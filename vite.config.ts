@@ -27,6 +27,7 @@ export default defineConfig({
               external: [
                 'better-sqlite3',
                 'electron',
+                'electron-updater',
                 'jszip',
                 'yauzl',
                 'fast-xml-parser',

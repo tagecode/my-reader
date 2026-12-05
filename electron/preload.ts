@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
+import type { UpdateStatus } from './updater'
 
 const api = {
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
@@ -84,8 +85,25 @@ const api = {
       encoding: string
       truncated: boolean
     }>,
-  onOpenFiles: (callback: (paths: string[]) => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, paths: string[]) =>
+  getUpdateStatus: () =>
+    ipcRenderer.invoke('updater:getStatus') as Promise<UpdateStatus>,
+  checkForUpdates: () =>
+    ipcRenderer.invoke('updater:check') as Promise<UpdateStatus>,
+  downloadUpdate: () =>
+    ipcRenderer.invoke('updater:download') as Promise<UpdateStatus>,
+  installUpdate: () =>
+    ipcRenderer.invoke('updater:install') as Promise<boolean>,
+  onUpdateStatus: (callback: (status: UpdateStatus) => void) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      status: UpdateStatus,
+    ) => callback(status)
+    ipcRenderer.on('updater:status', listener)
+    return () => {
+      ipcRenderer.removeListener('updater:status', listener)
+    }
+  },
+  onOpenFiles: (callback: (paths: string[]) => void) => {    const listener = (_event: Electron.IpcRendererEvent, paths: string[]) =>
       callback(paths)
     ipcRenderer.on('app:openFiles', listener)
     return () => {

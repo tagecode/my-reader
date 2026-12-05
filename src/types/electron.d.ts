@@ -3,8 +3,9 @@ import type {
   ImportBookError,
   ImportErrorCode,
 } from '../../electron/services/import'
+import type { UpdateStatus } from '../../electron/updater'
 
-export type { ImportBookError, ImportErrorCode }
+export type { ImportBookError, ImportErrorCode, UpdateStatus }
 
 export type {
   LibraryFormatFilter,

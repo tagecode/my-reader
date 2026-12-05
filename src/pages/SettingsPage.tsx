@@ -9,6 +9,7 @@ import { Separator } from '@/components/ui/separator'
 import { StatusMessage } from '@/components/ui/status-message'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { PageLoading } from '@/components/ui/page-state'
+import { UpdateSettings } from '@/components/settings/UpdateSettings'
 import { changeAppLocale } from '@/lib/i18n/change-locale'
 import type { LocalePreference } from '@/lib/i18n/locale'
 import { useAppStore, type LibraryView } from '@/stores/app-store'
@@ -279,6 +280,7 @@ export function SettingsPage() {
             onLibraryViewChange={setLibraryView}
           />
           <LanguageSettings locale={locale} onLocaleChange={handleLocaleChange} />
+          <UpdateSettings />
         </TabsContent>
 
           <TabsContent value="data">

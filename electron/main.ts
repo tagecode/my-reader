@@ -8,6 +8,7 @@ import {
   registerLocalFileProtocol,
   setupLocalFileProtocol,
 } from './protocol'
+import { registerUpdaterIpc, scheduleStartupUpdateCheck } from './updater'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -91,12 +92,15 @@ if (!gotLock) {
 
     setupLocalFileProtocol()
     registerIpcHandlers()
+    registerUpdaterIpc()
     createWindow()
 
     if (pendingOpenFiles.length > 0) {
       sendOpenFiles([...pendingOpenFiles])
       pendingOpenFiles.length = 0
     }
+
+    scheduleStartupUpdateCheck()
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) {

@@ -168,6 +168,23 @@ export const en = {
     dataDescription: 'Library and progress are stored on this device only',
     dbPath: 'Database path',
     loadingPath: 'Loading path…',
+    updatesTitle: 'Updates',
+    updatesDescription: 'Check GitHub Releases for a newer version',
+    updatesCurrentVersion: 'Current version: {{version}}',
+    updatesCheck: 'Check for updates',
+    updatesDownload: 'Download update',
+    updatesInstall: 'Restart and install',
+    updatesIdle: 'Click “Check for updates” to look for a new version.',
+    updatesChecking: 'Checking for updates…',
+    updatesAvailable: 'Version {{version}} is available.',
+    updatesNotAvailable: 'You are running the latest version.',
+    updatesDownloading: 'Downloading update… {{percent}}%',
+    updatesDownloaded: 'Version {{version}} is ready. Restart to install.',
+    updatesError: 'Update failed: {{message}}',
+    updatesUnsupported:
+      'Updates are not available in this build (development, unsigned macOS, or a non-AppImage Linux build).',
+    updatesPortable:
+      'The portable build cannot update itself. Download the new version manually.',
   },
   errors: {
     appNotReady: 'App not ready',
