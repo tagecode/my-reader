@@ -70,7 +70,7 @@ pnpm dist:linux    # Linux AppImage
 - [x] 版本号 `0.3.0`、CHANGELOG 归档（2026-12-06）
 - [x] 本机回归：`pnpm typecheck` / `pnpm lint` / `pnpm test:mvp`（10 通过 / 5 部分 / 0 失败）/ `pnpm test:e2e`（8 通过）
 - [x] Windows 本机构建：`release/MyReader-v0.3.0-win-x64-setup.exe` 与 `-portable.exe`，`latest.yml` 指向安装版、`app-update.yml` 指向仓库
-- [ ] 打 tag `v0.3.0` 并确认 Release workflow 五平台构建成功
+- [x] 打 tag `v0.3.0` 并确认 Release workflow 五平台构建成功（mac arm64/x64、win x64、linux x64/arm64 全部成功，Release 含 12 个产物与 `latest.yml`）
 
 ### v0.2.0 发布前额外检查（非 ACC 编号）
 
