@@ -34,7 +34,10 @@
     "dist:win": "pnpm dist --win",
     "dist:linux": "pnpm dist --linux",
     "test:mvp": "node ./scripts/run-test-mvp.mjs",
-    "test:e2e": "playwright test",
+    "test:unit": "playwright test --project=unit",
+    "test:integration": "playwright test --project=integration",
+    "test:e2e": "playwright test --project=e2e",
+    "test": "pnpm build && playwright test",
     "e2e": "pnpm build && pnpm test:e2e"
   },
   "dependencies": {

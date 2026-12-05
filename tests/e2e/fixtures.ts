@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import JSZip from 'jszip'
+import iconv from 'iconv-lite'
 
 /**
  * E2E 测试用书籍生成器。
@@ -22,11 +23,40 @@ export function writeTxtFixture(
   return filePath
 }
 
+/** GBK 编码的中文 TXT，用于验证编码自动识别与手动切换。 */
+export function writeGbkTxtFixture(
+  dir: string,
+  name = 'e2e-gbk.txt',
+  lines = 40,
+): string {
+  const text = Array.from(
+    { length: lines },
+    (_, i) => `GBK 中文行 ${String(i + 1).padStart(3, '0')} 编码测试内容`,
+  ).join('\n')
+  const filePath = path.join(dir, name)
+  fs.writeFileSync(filePath, iconv.encode(`${text}\n`, 'gbk'))
+  return filePath
+}
+
+export interface EpubFixtureOptions {
+  /** 章节数，默认 2；≥50 时会触发目录搜索框。 */
+  chapters?: number
+}
+
 export async function writeEpubFixture(
   dir: string,
   name = 'e2e-book.epub',
+  options: EpubFixtureOptions = {},
 ): Promise<string> {
   const zip = new JSZip()
+  const count = Math.max(1, options.chapters ?? 2)
+  const titles =
+    count === 2
+      ? ['Chapter One', 'Chapter Two']
+      : Array.from(
+          { length: count },
+          (_, i) => `Chapter ${String(i + 1).padStart(3, '0')}`,
+        )
 
   // mimetype 必须是第一个条目且不压缩
   zip.file('mimetype', 'application/epub+zip', { compression: 'STORE' })
@@ -41,6 +71,13 @@ export async function writeEpubFixture(
 `,
   )
 
+  const manifest = titles
+    .map(
+      (_, i) =>
+        `    <item id="chapter${i + 1}" href="chapter${i + 1}.xhtml" media-type="application/xhtml+xml"/>`,
+    )
+    .join('\n')
+
   zip.file(
     'OEBPS/content.opf',
     `<?xml version="1.0" encoding="UTF-8"?>
@@ -52,12 +89,10 @@ export async function writeEpubFixture(
   </metadata>
   <manifest>
     <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
-    <item id="chapter1" href="chapter1.xhtml" media-type="application/xhtml+xml"/>
-    <item id="chapter2" href="chapter2.xhtml" media-type="application/xhtml+xml"/>
+${manifest}
   </manifest>
   <spine>
-    <itemref idref="chapter1"/>
-    <itemref idref="chapter2"/>
+${titles.map((_, i) => `    <itemref idref="chapter${i + 1}"/>`).join('\n')}
   </spine>
 </package>
 `,
@@ -72,8 +107,7 @@ export async function writeEpubFixture(
     <nav epub:type="toc" id="toc">
       <h1>Contents</h1>
       <ol>
-        <li><a href="chapter1.xhtml">Chapter One</a></li>
-        <li><a href="chapter2.xhtml">Chapter Two</a></li>
+${titles.map((title, i) => `        <li><a href="chapter${i + 1}.xhtml">${title}</a></li>`).join('\n')}
       </ol>
     </nav>
   </body>
@@ -95,8 +129,12 @@ export async function writeEpubFixture(
 </html>
 `
 
-  zip.file('OEBPS/chapter1.xhtml', chapter('Chapter One', 'E2E EPUB CH1'))
-  zip.file('OEBPS/chapter2.xhtml', chapter('Chapter Two', 'E2E EPUB CH2'))
+  titles.forEach((title, i) => {
+    zip.file(
+      `OEBPS/chapter${i + 1}.xhtml`,
+      chapter(title, `E2E EPUB CH${i + 1}`),
+    )
+  })
 
   const buffer = await zip.generateAsync({
     type: 'nodebuffer',

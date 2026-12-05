@@ -30,16 +30,58 @@ export interface E2EUpdateStatus {
   currentVersion: string
 }
 
+export interface E2EBookmark {
+  id: string
+  book_id: string
+  label: string
+  position: string
+  progress_percent: number | null
+}
+
 export interface E2EBridge {
   importPaths(paths: string[]): Promise<ImportResult>
   readFileBase64(filePath: string): Promise<string>
   getProgress(bookId: string): Promise<E2EProgress | null>
+  saveProgress(
+    bookId: string,
+    position: Record<string, unknown>,
+    progressPercent: number,
+  ): Promise<void>
+  touchLastRead(bookId: string): Promise<unknown>
+  clearRecentReading(bookId: string): Promise<boolean>
+  listRecentBooks(limit?: number): Promise<E2EBook[]>
+  setBookFavorite(bookId: string, favorite: boolean): Promise<void>
+  listBookmarks(bookId: string): Promise<E2EBookmark[]>
+  createBookmark(
+    bookId: string,
+    label: string,
+    position: string,
+    progressPercent?: number,
+  ): Promise<E2EBookmark>
+  removeBookmark(id: string): Promise<void>
   getSettings(): Promise<Record<string, string>>
+  setSetting(key: string, value: string): Promise<Record<string, string>>
+  resetSettings(): Promise<Record<string, string>>
   getDataPath(): Promise<string>
-  listBooks(): Promise<E2EBook[]>
+  listBooks(query?: unknown): Promise<E2EBook[]>
   getBook(bookId: string): Promise<E2EBook | null>
   removeBook(bookId: string): Promise<void>
   toFileUrl(filePath: string): Promise<string | null>
+  getCover(bookId: string): Promise<string | null>
+  readTxtChunk(
+    filePath: string,
+    encoding: string,
+    byteOffset: number,
+    maxBytes?: number,
+  ): Promise<{
+    text: string
+    encoding: string
+    byteOffset: number
+    byteLength: number
+    totalBytes: number
+    hasMore: boolean
+  }>
+  detectTxtEncoding(filePath: string): Promise<string>
   getUpdateStatus(): Promise<E2EUpdateStatus>
   checkForUpdates(): Promise<E2EUpdateStatus>
 }
@@ -77,11 +119,13 @@ export function testEnv(
 export async function launchApp(
   dataDir: string,
   extraEnv: Record<string, string> = {},
+  extraArgs: string[] = [],
 ): Promise<{ app: ElectronApplication; page: Page }> {
   const args = [
     path.join(process.cwd(), 'dist-electron', 'main.js'),
     // 固定界面语言，避免依赖 CI 机器的系统语言
     '--lang=en-US',
+    ...extraArgs,
   ]
   if (process.platform === 'linux') args.push('--no-sandbox', '--disable-gpu')
 
