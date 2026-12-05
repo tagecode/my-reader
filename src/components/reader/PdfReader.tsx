@@ -51,6 +51,9 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
   const startPageRef = useRef(1)
   const restoreScrollRef = useRef<number | null>(null)
   const initialMountedRef = useRef(false)
+  const pageInputRef = useRef<HTMLInputElement>(null)
+  const jumpSeqRef = useRef(0)
+  const pendingJumpPageRef = useRef<number | null>(null)
 
   const [numPages, setNumPages] = useState(0)
   const [scale, setScale] = useState(1.2)
@@ -173,34 +176,37 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
     const container = containerRef.current
     if (!container || numPages === 0) return 1
 
+    // 优先按页面实际位置判断：按滚动比例估算在页间位置会偏差一页
+    const pages = getMountedPageNumbers()
+    if (pages.length > 0) {
+      const containerRect = container.getBoundingClientRect()
+      const centerY = containerRect.top + container.clientHeight / 2
+      let bestPage = pages[0]!
+      let bestDist = Infinity
+
+      for (const page of pages) {
+        const wrapper = container.querySelector(
+          `[data-page-wrapper="${page}"]`,
+        ) as HTMLElement | null
+        if (!wrapper) continue
+        const rect = wrapper.getBoundingClientRect()
+        const pageCenter = rect.top + rect.height / 2
+        const dist = Math.abs(pageCenter - centerY)
+        if (dist < bestDist) {
+          bestDist = dist
+          bestPage = page
+        }
+      }
+      return bestPage
+    }
+
     const maxScroll = container.scrollHeight - container.clientHeight
     if (maxScroll > 0) {
       const ratio = container.scrollTop / maxScroll
       return Math.min(numPages, Math.max(1, Math.round(ratio * numPages) || 1))
     }
 
-    const pages = getMountedPageNumbers()
-    if (pages.length === 0) return 1
-
-    const containerRect = container.getBoundingClientRect()
-    const centerY = containerRect.top + container.clientHeight / 2
-    let bestPage = pages[0]!
-    let bestDist = Infinity
-
-    for (const page of pages) {
-      const wrapper = container.querySelector(
-        `[data-page-wrapper="${page}"]`,
-      ) as HTMLElement | null
-      if (!wrapper) continue
-      const rect = wrapper.getBoundingClientRect()
-      const pageCenter = rect.top + rect.height / 2
-      const dist = Math.abs(pageCenter - centerY)
-      if (dist < bestDist) {
-        bestDist = dist
-        bestPage = page
-      }
-    }
-    return bestPage
+    return 1
   }, [numPages, getMountedPageNumbers])
 
   const updateProgressFromScrollRef = useRef<(() => void) | null>(null)
@@ -218,7 +224,10 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
       t('reader.pdfPageLabel', { current: currentPage, total: numPages }),
     )
     onProgress(percent)
-    setPageInput(String(currentPage))
+    // 用户正在输入页码时不要被滚动事件覆盖
+    if (document.activeElement !== pageInputRef.current) {
+      setPageInput(String(currentPage))
+    }
     saveProgress({
       position: { page: currentPage, scrollTop, scale: scaleRef.current },
       progressPercent: percent,
@@ -242,6 +251,8 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
 
     const maxScroll = container.scrollHeight - container.clientHeight
     const scrollRatio = maxScroll > 0 ? container.scrollTop / maxScroll : 0
+    // 若重渲染期间用户跳了页，收尾时不能再把滚动位置还原到旧比例
+    const jumpSeq = jumpSeqRef.current
 
     for (const p of pages) {
       await mountPage(p, true)
@@ -249,7 +260,23 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
 
     requestAnimationFrame(() => {
       const newMax = container.scrollHeight - container.clientHeight
-      container.scrollTop = scrollRatio * newMax
+      if (jumpSeq === jumpSeqRef.current) {
+        container.scrollTop = scrollRatio * newMax
+      } else {
+        // 重渲染改变了页高：按跳页目标重新对齐，否则会停在页间
+        const target = pendingJumpPageRef.current
+        const wrapper = target
+          ? container.querySelector<HTMLElement>(
+              `[data-page-wrapper="${target}"]`,
+            )
+          : null
+        if (target && target === pendingJumpPageRef.current && wrapper) {
+          container.scrollTop +=
+            wrapper.getBoundingClientRect().top -
+            container.getBoundingClientRect().top
+          pendingJumpPageRef.current = null
+        }
+      }
       updateProgressFromScrollRef.current?.()
       rerenderingRef.current = false
       setRerendering(false)
@@ -457,18 +484,43 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
   }
 
   const goToPage = useCallback(
-    async (target: number, smooth = true) => {
+    async (target: number) => {
       const page = Math.min(numPages, Math.max(1, target))
+      jumpSeqRef.current += 1
+      pendingJumpPageRef.current = page
       await mountPage(page)
       if (page > 1) await mountPage(page - 1)
       if (page < numPages) await mountPage(page + 1)
 
-      containerRef.current
-        ?.querySelector(`[data-page-wrapper="${page}"]`)
-        ?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' })
+      const container = containerRef.current
+      const wrapper = container?.querySelector<HTMLElement>(
+        `[data-page-wrapper="${page}"]`,
+      )
+      if (container && wrapper) {
+        // 直接设置 scrollTop：smooth 动画会被缩放重渲染打断，导致跳到错误页
+        const top =
+          wrapper.getBoundingClientRect().top -
+          container.getBoundingClientRect().top +
+          container.scrollTop
+        container.scrollTop = Math.max(0, top)
+      }
 
       setPageInput(String(page))
-      requestAnimationFrame(() => updateProgressFromScroll())
+      // 重渲染可能改变页高，下一帧按最新布局再校正一次滚动位置
+      requestAnimationFrame(() => {
+        const c = containerRef.current
+        const w = c?.querySelector<HTMLElement>(`[data-page-wrapper="${page}"]`)
+        if (c && w) {
+          c.scrollTop += w.getBoundingClientRect().top - c.getBoundingClientRect().top
+        }
+        updateProgressFromScroll()
+      })
+      // 兜底清理：跳页后 1.5s 内的重渲染才会重新对齐
+      setTimeout(() => {
+        if (pendingJumpPageRef.current === page) {
+          pendingJumpPageRef.current = null
+        }
+      }, 1500)
     },
     [numPages, mountPage, updateProgressFromScroll],
   )
@@ -506,7 +558,7 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
           setScale(position.scale)
         }
         if (typeof position.page === 'number') {
-          await goToPage(position.page, false)
+          await goToPage(position.page)
         }
         if (
           typeof position.scrollTop === 'number' &&
@@ -574,6 +626,7 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2">
         <Button
+          data-testid="pdf-zoom-out"
           size="sm"
           variant="outline"
           disabled={rerendering}
@@ -581,10 +634,14 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
         >
           {t('common.zoomOut')}
         </Button>
-        <span className="min-w-12 text-center text-xs text-muted-foreground">
+        <span
+          data-testid="pdf-zoom"
+          className="min-w-12 text-center text-xs text-muted-foreground"
+        >
           {rerendering ? t('common.rerendering') : `${Math.round(scale * 100)}%`}
         </span>
         <Button
+          data-testid="pdf-zoom-in"
           size="sm"
           variant="outline"
           disabled={rerendering}
@@ -594,13 +651,25 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
         </Button>
         <div className="flex items-center gap-1">
           <Input
+            ref={pageInputRef}
+            data-testid="pdf-page-input"
             className="h-8 w-14 px-2 text-center"
             value={pageInput}
             onChange={(e) => setPageInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && jumpToPage()}
           />
-          <span className="text-xs text-muted-foreground">/ {numPages}</span>
-          <Button size="sm" variant="secondary" onClick={jumpToPage}>
+          <span
+            data-testid="pdf-page-total"
+            className="text-xs text-muted-foreground"
+          >
+            / {numPages}
+          </span>
+          <Button
+            data-testid="pdf-jump"
+            size="sm"
+            variant="secondary"
+            onClick={jumpToPage}
+          >
             {t('common.jump')}
           </Button>
         </div>
@@ -608,6 +677,7 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
       </div>
       <div
         ref={containerRef}
+        data-testid="pdf-scroll"
         className="relative min-h-0 flex-1 overflow-y-auto bg-muted/30 py-4 outline-none"
         tabIndex={0}
         title={t('reader.pdfKeysHintFull')}
