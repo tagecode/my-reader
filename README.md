@@ -36,14 +36,18 @@
 | 平台 | 架构 | 安装包格式 |
 |------|------|------------|
 | macOS | arm64（Apple Silicon）、x64（Intel） | `.dmg`、`.zip` |
-| Windows | x64 | `.exe`（NSIS 安装程序） |
+| Windows | x64 | `-setup.exe`（NSIS 安装版）、`-portable.exe`（绿色版） |
 | Linux | x64、arm64 | `.AppImage`、`.deb` |
 
 ## 下载安装
 
 前往 [GitHub Releases](https://github.com/tagecode/my-reader/releases) 下载对应平台的安装包。
 
-产物命名规则：`MyReader-v{version}-{os}-{arch}.{ext}`
+产物命名规则：`MyReader-v{version}-{os}-{arch}[-setup|-portable].{ext}`
+
+- Windows 安装版（`-setup.exe`）：支持自动更新，在「设置 → 通用 → 版本更新」中检查；
+- Windows 绿色版（`-portable.exe`）：免安装，配置与书库仍写入本机用户数据目录，不支持自动更新；
+- macOS / Linux：请手动下载新版本（未签名 / CI 未分发更新元数据）。
 
 ### macOS
 

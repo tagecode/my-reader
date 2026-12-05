@@ -2,6 +2,18 @@
 
 本文件记录各版本的 notable 变更。版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### 新增
+
+- **自动更新** — 接入 `electron-updater`：Windows 安装版启动 15 秒后静默检查 GitHub Releases，也可在「设置 → 通用 → 版本更新」手动检查、下载并重启安装；绿色版 / macOS / Linux 会明确提示不支持自动更新的原因
+- **Windows 绿色版** — 发布产物同时提供 `-setup.exe`（NSIS 安装版）与 `-portable.exe`（免安装绿色版）
+
+### 其他
+
+- 发布流程：Windows 构建上传 `latest.yml` 与 blockmap 供自动更新使用；Release 说明区分安装版 / 绿色版，并补充自动更新适用范围
+- 文档：README / README.en / KNOWN-ISSUES 同步产物命名与自动更新限制
+
 ## [0.2.0] - 2026-06-07
 
 Phase 2 功能与阅读体验增强。

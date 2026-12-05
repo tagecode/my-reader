@@ -36,14 +36,18 @@ A cross-platform, **local-first** desktop e-book reader. Supports EPUB, TXT, and
 | Platform | Architecture | Package format |
 |----------|--------------|----------------|
 | macOS | arm64 (Apple Silicon), x64 (Intel) | `.dmg`, `.zip` |
-| Windows | x64 | `.exe` (NSIS installer) |
+| Windows | x64 | `-setup.exe` (NSIS installer), `-portable.exe` (no install) |
 | Linux | x64, arm64 | `.AppImage`, `.deb` |
 
 ## Download & Install
 
 Get the latest build from [GitHub Releases](https://github.com/tagecode/my-reader/releases).
 
-Artifact naming: `MyReader-v{version}-{os}-{arch}.{ext}`
+Artifact naming: `MyReader-v{version}-{os}-{arch}[-setup|-portable].{ext}`
+
+- Windows installer (`-setup.exe`): supports auto-update via **Settings → General → Updates**;
+- Windows portable (`-portable.exe`): no installation required; data still lives in your user data directory; auto-update is unavailable;
+- macOS / Linux: download new versions manually (unsigned / no update metadata published by CI).
 
 ### macOS
 
@@ -55,7 +59,7 @@ Artifact naming: `MyReader-v{version}-{os}-{arch}.{ext}`
 
 ### Windows
 
-1. Download the `.exe` installer
+1. Download the `-setup.exe` installer (auto-update) or the `-portable.exe` build (no install)
 2. Follow the setup wizard (desktop and Start Menu shortcuts are created by default)
 3. If SmartScreen shows an "Unknown publisher" warning, click **More info** → **Run anyway**
 

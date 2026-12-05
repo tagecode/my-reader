@@ -10,6 +10,8 @@
 | Linux / macOS 安装包待 Release 实机确认 | 中 | CI 已配置多平台矩阵；首次公开发布后需从 GitHub Releases 下载验证。 |
 | 安装包未代码签名 | 中 | macOS / Windows 首次打开可能有安全提示；见 `CHANGELOG.md` 与 Release 说明。 |
 | 文件关联需安装后手动确认 | 低 | `electron-builder` 已声明 `.epub` / `.txt` / `.pdf`；系统是否设为默认打开方式取决于用户授权。 |
+| 自动更新仅 Windows 安装版可用 | 中 | 绿色版从临时目录运行、无法替换自身；macOS 构建未签名；Linux 的 AppImage/deb 由多个矩阵任务产出，`latest-linux.yml` 会互相覆盖。以上场景请手动下载新版本。 |
+| 自动更新依赖 Release 元数据 | 低 | `latest.yml` 与 `.blockmap` 必须随 Release 上传；缺失时客户端检查更新会失败并在设置页显示错误信息。 |
 | `better-sqlite3` 原生模块 | 中 | 打包依赖 `npmRebuild`；若目标平台缺少编译工具链，需在 CI 使用对应 runner 预编译。 |
 
 ## 阅读体验
