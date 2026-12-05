@@ -35,7 +35,11 @@ jobs:
           - os: windows-latest
             platform: win
             arch: x64
-            artifact_glob: release/MyReader-v*-win-*.exe
+            artifact_glob: |
+              release/MyReader-v*-win-*-setup.exe
+              release/MyReader-v*-win-*-portable.exe
+              release/MyReader-v*-win-*.exe.blockmap
+              release/latest.yml
           - os: ubuntu-latest
             platform: linux
             arch: x64
@@ -119,15 +123,21 @@ jobs:
           files: |
             artifacts/**/MyReader-v*.dmg
             artifacts/**/MyReader-v*.zip
-            artifacts/**/MyReader-v*.exe
+            artifacts/**/MyReader-v*-setup.exe
+            artifacts/**/MyReader-v*-portable.exe
+            artifacts/**/MyReader-v*.exe.blockmap
             artifacts/**/MyReader-v*.AppImage
             artifacts/**/MyReader-v*.deb
+            artifacts/**/latest*.yml
+            artifacts/**/*.blockmap
           generate_release_notes: true
           body: |
             Phase 2 功能发布。完整变更见 [CHANGELOG.md](https://github.com/tagecode/my-reader/blob/main/CHANGELOG.md#020---2026-06-07)。
 
             ## 亮点
 
+            - 自动更新：Windows 安装版可在「设置 → 通用 → 版本更新」检查并安装新版本
+            - Windows 同时提供安装版（NSIS）与绿色版（portable）
             - 书签：阅读页添加 / 侧栏管理 / 一键跳转
             - 书库：最近阅读、筛选与排序
             - 大书 EPUB 加载与目录虚拟化优化
@@ -135,14 +145,20 @@ jobs:
 
             ## 安装说明
 
-            产物命名：`MyReader-v{version}-{os}-{arch}.{ext}`
+            产物命名：`MyReader-v{version}-{os}-{arch}[-setup|-portable].{ext}`
 
             | 平台 | 架构 | 格式 | 说明 |
             |------|------|------|------|
-            | macOS | arm64 | `.dmg` / `.zip` | Apple Silicon |
-            | macOS | x64 | `.dmg` / `.zip` | Intel Mac |
-            | Windows | x64 | `.exe` (NSIS) | 安装包 |
+            | macOS | arm64 / x64 | `.dmg` / `.zip` | Apple Silicon / Intel Mac，未签名 |
+            | Windows | x64 | `-setup.exe` | 安装版（NSIS），支持自动更新 |
+            | Windows | x64 | `-portable.exe` | 绿色版，免安装；不支持自动更新 |
             | Linux | x64 / arm64 | `.AppImage` / `.deb` | AppImage 免安装；deb 用 `sudo dpkg -i` 安装 |
+
+            ## 自动更新
+
+            Windows 安装版启动 15 秒后静默检查 GitHub Releases（`latest.yml`），也可在设置页手动检查。
+            绿色版从临时目录运行、无法替换自身；macOS 构建未签名；Linux 由多个任务产出，暂不通过 electron-updater 分发——
+            这三类请手动下载新版本。
 
             ## 代码签名说明
 
