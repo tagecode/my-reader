@@ -1,66 +1,16 @@
 import {
   ArrowUpDownIcon,
-  ChevronDownIcon,
   CircleDotIcon,
   FileTextIcon,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Select } from '@/components/ui/select'
 import { useAppStore } from '@/stores/app-store'
 import type {
   LibraryFormatFilter,
   LibrarySortField,
   LibraryStatusFilter,
 } from '@/types/library'
-import { cn } from '@/lib/utils'
-
-const selectClassName =
-  'h-9 appearance-none rounded-lg border border-transparent bg-muted/60 pr-7 pl-8 text-[12px] font-medium text-foreground outline-none transition-colors hover:bg-muted focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50'
-
-function FilterSelect({
-  id,
-  testId,
-  label,
-  icon: Icon,
-  value,
-  onChange,
-  disabled,
-  children,
-}: {
-  id: string
-  testId: string
-  label: string
-  icon: typeof ArrowUpDownIcon
-  value: string
-  onChange: (value: string) => void
-  disabled?: boolean
-  children: React.ReactNode
-}) {
-  return (
-    <div className="relative">
-      <Icon
-        aria-hidden
-        className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-        strokeWidth={1.8}
-      />
-      <select
-        id={id}
-        data-testid={testId}
-        aria-label={label}
-        className={cn(selectClassName, 'min-w-[6.5rem]')}
-        value={value}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {children}
-      </select>
-      <ChevronDownIcon
-        aria-hidden
-        className="pointer-events-none absolute top-1/2 right-2 size-3 -translate-y-1/2 text-muted-foreground/70"
-        strokeWidth={2}
-      />
-    </div>
-  )
-}
 
 export function LibraryFilters() {
   const { t } = useTranslation()
@@ -74,56 +24,56 @@ export function LibraryFilters() {
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <FilterSelect
-        id="library-sort"
+      <Select
         testId="library-sort"
-        label={t('library.sortLabel')}
+        ariaLabel={t('library.sortLabel')}
         icon={ArrowUpDownIcon}
         value={librarySort}
         disabled={importing}
-        onChange={(value) => void setLibrarySort(value as LibrarySortField)}
-      >
-        <option value="recentRead">{t('library.sortRecentRead')}</option>
-        <option value="recentImport">{t('library.sortRecentImport')}</option>
-        <option value="title">{t('library.sortTitle')}</option>
-        <option value="author">{t('library.sortAuthor')}</option>
-        <option value="progress">{t('library.sortProgress')}</option>
-      </FilterSelect>
+        onValueChange={(value) => void setLibrarySort(value as LibrarySortField)}
+        options={[
+          { value: 'recentRead', label: t('library.sortRecentRead') },
+          { value: 'recentImport', label: t('library.sortRecentImport') },
+          { value: 'title', label: t('library.sortTitle') },
+          { value: 'author', label: t('library.sortAuthor') },
+          { value: 'progress', label: t('library.sortProgress') },
+        ]}
+      />
 
-      <FilterSelect
-        id="library-format"
+      <Select
         testId="library-format"
-        label={t('library.formatLabel')}
+        ariaLabel={t('library.formatLabel')}
         icon={FileTextIcon}
         value={libraryFormatFilter}
         disabled={importing}
-        onChange={(value) =>
+        onValueChange={(value) =>
           void setLibraryFormatFilter(value as LibraryFormatFilter)
         }
-      >
-        <option value="all">{t('library.formatAll')}</option>
-        <option value="epub">EPUB</option>
-        <option value="txt">TXT</option>
-        <option value="pdf">PDF</option>
-      </FilterSelect>
+        options={[
+          { value: 'all', label: t('library.formatAll') },
+          { value: 'epub', label: 'EPUB' },
+          { value: 'txt', label: 'TXT' },
+          { value: 'pdf', label: 'PDF' },
+        ]}
+      />
 
-      <FilterSelect
-        id="library-status"
+      <Select
         testId="library-status"
-        label={t('library.statusLabel')}
+        ariaLabel={t('library.statusLabel')}
         icon={CircleDotIcon}
         value={libraryStatusFilter}
         disabled={importing}
-        onChange={(value) =>
+        onValueChange={(value) =>
           void setLibraryStatusFilter(value as LibraryStatusFilter)
         }
-      >
-        <option value="all">{t('library.statusAll')}</option>
-        <option value="unread">{t('library.statusUnread')}</option>
-        <option value="reading">{t('library.statusReading')}</option>
-        <option value="read">{t('library.statusRead')}</option>
-        <option value="favorite">{t('library.statusFavorite')}</option>
-      </FilterSelect>
+        options={[
+          { value: 'all', label: t('library.statusAll') },
+          { value: 'unread', label: t('library.statusUnread') },
+          { value: 'reading', label: t('library.statusReading') },
+          { value: 'read', label: t('library.statusRead') },
+          { value: 'favorite', label: t('library.statusFavorite') },
+        ]}
+      />
     </div>
   )
 }

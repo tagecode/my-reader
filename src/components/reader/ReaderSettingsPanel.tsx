@@ -2,6 +2,7 @@ import { TypeIcon, XIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { Slider } from '@/components/ui/slider'
 import { Separator } from '@/components/ui/separator'
 import { ThemePreviewCard } from '@/components/common/ThemePreviewCard'
 import { useAppStore } from '@/stores/app-store'
@@ -85,14 +86,13 @@ export function ReaderSettingsPanel({
               {fontSize}px
             </span>
           </div>
-          <input
+          <Slider
             id="reader-font-size"
-            type="range"
+            ariaLabel={t('reader.fontSize')}
             min={14}
             max={28}
             value={fontSize}
-            onChange={(e) => onFontSizeChange(Number(e.target.value))}
-            className="range-warm w-full"
+            onValueChange={onFontSizeChange}
           />
         </section>
 
@@ -103,15 +103,14 @@ export function ReaderSettingsPanel({
               {readingWidth}px
             </span>
           </div>
-          <input
+          <Slider
             id="reader-width"
-            type="range"
+            ariaLabel={t('reader.readingWidth')}
             min={480}
             max={960}
             step={20}
             value={readingWidth}
-            onChange={(e) => onReadingWidthChange(Number(e.target.value))}
-            className="range-warm w-full"
+            onValueChange={onReadingWidthChange}
           />
         </section>
 

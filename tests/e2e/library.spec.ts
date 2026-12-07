@@ -37,10 +37,19 @@ test.describe('Library interactions', () => {
     return book!.id
   }
 
+  const chooseFilter = async (testId: string, value: string) => {
+    const trigger = page.getByTestId(testId)
+    await trigger.click()
+    const option = page.getByTestId(`${testId}-option-${value}`)
+    await expect(option).toBeVisible({ timeout: 5_000 })
+    await option.click()
+    await expect(option).toHaveCount(0)
+  }
+
   const resetFilters = async () => {
-    await page.getByTestId('library-format').selectOption('all')
-    await page.getByTestId('library-status').selectOption('all')
-    await page.getByTestId('library-sort').selectOption('recentImport')
+    await chooseFilter('library-format', 'all')
+    await chooseFilter('library-status', 'all')
+    await chooseFilter('library-sort', 'recentImport')
   }
 
   test.beforeAll(async () => {
@@ -78,12 +87,12 @@ test.describe('Library interactions', () => {
   })
 
   test('sorting and filtering shape the list', async () => {
-    await page.getByTestId('library-sort').selectOption('title')
+    await chooseFilter('library-sort', 'title')
     await expect
       .poll(() => libraryCards(page).first().innerText(), { timeout: 10_000 })
       .toContain('alpha')
 
-    await page.getByTestId('library-format').selectOption('epub')
+    await chooseFilter('library-format', 'epub')
     await expect
       .poll(() => page.getByTestId('library-section').count(), { timeout: 10_000 })
       .toBe(0)
@@ -98,7 +107,7 @@ test.describe('Library interactions', () => {
       )
       .toBe('true')
 
-    await page.getByTestId('library-status').selectOption('favorite')
+    await chooseFilter('library-status', 'favorite')
     await expect
       .poll(() => libraryCards(page).count(), { timeout: 10_000 })
       .toBe(1)
