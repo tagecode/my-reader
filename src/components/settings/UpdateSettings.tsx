@@ -1,13 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import type { UpdateStatus } from '@/types/electron'
 
 export function UpdateSettings() {
@@ -72,12 +66,8 @@ export function UpdateSettings() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('settings.updatesTitle')}</CardTitle>
-        <CardDescription>{t('settings.updatesDescription')}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1 text-sm">
+      <CardContent className="flex flex-col gap-3 p-4">
+        <div className="flex flex-col gap-1.5 text-[12.5px]">
           <span className="text-muted-foreground">
             {t('settings.updatesCurrentVersion', {
               version: status?.currentVersion || '—',

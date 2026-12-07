@@ -1,8 +1,11 @@
 import {
-  GridIcon,
+  FolderUpIcon,
+  Grid2X2Icon,
   ListIcon,
+  PlusIcon,
   SearchIcon,
-  UploadIcon,
+  SparklesIcon,
+  XIcon,
 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -28,6 +31,7 @@ import {
   importFromDialog,
 } from '@/lib/importBooks'
 import { generateMissingPdfCovers } from '@/lib/generatePdfCovers'
+import { cn } from '@/lib/utils'
 import { useAppStore } from '@/stores/app-store'
 import { isDefaultLibraryFilters } from '@/types/library'
 import type { Book } from '@/types/electron'
@@ -67,7 +71,7 @@ function CoverSyncBanner({
   if (!syncing) return null
 
   return (
-    <p className="text-center text-xs text-muted-foreground">
+    <p className="text-center text-[11px] text-muted-foreground">
       {t('library.pdfCoverSync')}
     </p>
   )
@@ -105,8 +109,10 @@ export function LibraryPage() {
     libraryFormatFilter,
     libraryStatusFilter,
   })
-  const showLibrarySectionHeader =
-    showRecentSection && recentBooks.length > 0 && books.length > 0
+  const readingCount = books.filter((book) => {
+    const progress = book.progress_percent ?? 0
+    return progress > 0 && progress < 100
+  }).length
 
   useEffect(() => {
     void refreshLibrary()
@@ -201,7 +207,7 @@ export function LibraryPage() {
   return (
     <div
       data-testid="library-page"
-      className="relative flex min-h-0 flex-1 flex-col gap-4 p-4"
+      className="relative flex min-h-0 flex-1 flex-col"
       onDragOver={(e) => {
         e.preventDefault()
         if (!importing) setDragActive(true)
@@ -211,156 +217,229 @@ export function LibraryPage() {
         if (!importing) void handleDrop(e)
       }}
     >
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[200px] flex-1">
-          <SearchIcon className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            data-testid="library-search"
-            className="pl-9"
-            placeholder={t('library.searchPlaceholder')}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            disabled={importing}
-          />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-6 px-5 pt-6 pb-10 sm:px-7 lg:px-9">
+          <header className="flex flex-wrap items-end justify-between gap-4">
+            <div className="min-w-0">
+              <p className="flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.22em] text-primary/85 uppercase">
+                <SparklesIcon className="size-3" strokeWidth={1.9} />
+                {t('library.collectionEyebrow')}
+              </p>
+              <h1 className="mt-2 font-serif text-[27px] leading-tight font-semibold tracking-tight text-balance">
+                {t('library.pageTitle')}
+              </h1>
+              <p className="mt-2 max-w-xl text-[12.5px] leading-relaxed text-muted-foreground">
+                {books.length > 0
+                  ? t('library.pageSubtitle', {
+                      count: books.length,
+                      reading: readingCount,
+                    })
+                  : t('library.pageSubtitleEmpty')}
+              </p>
+            </div>
+            <Button
+              data-testid="import-button"
+              size="lg"
+              className="h-10 rounded-xl px-4 shadow-sm"
+              onClick={() => void handleImport()}
+              disabled={importing}
+            >
+              <PlusIcon className="size-4" strokeWidth={2} />
+              {importing ? t('common.importing') : t('common.import')}
+            </Button>
+          </header>
+
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/60 bg-card/70 p-2 shadow-xs backdrop-blur-sm">
+            <div className="relative min-w-[210px] flex-1">
+              <SearchIcon
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground/80"
+                strokeWidth={1.8}
+              />
+              <Input
+                data-testid="library-search"
+                className="h-9 border-0 bg-muted/40 pr-9 pl-9 shadow-none hover:bg-muted/60 focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-muted/30"
+                placeholder={t('library.searchHint')}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                disabled={importing}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  aria-label={t('common.clear')}
+                  onClick={() => setSearchQuery('')}
+                >
+                  <XIcon className="size-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="hidden h-6 w-px bg-border/70 sm:block" />
+
+            <div className="flex items-center gap-0.5 rounded-lg bg-muted/50 p-1">
+              <button
+                type="button"
+                data-testid="library-view-grid"
+                aria-label={t('library.gridView')}
+                aria-pressed={libraryView === 'grid'}
+                disabled={importing}
+                className={cn(
+                  'grid size-7 place-items-center rounded-md outline-none transition-all focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
+                  libraryView === 'grid'
+                    ? 'bg-card text-foreground shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+                onClick={() => void setLibraryView('grid')}
+              >
+                <Grid2X2Icon className="size-3.5" strokeWidth={1.8} />
+              </button>
+              <button
+                type="button"
+                data-testid="library-view-list"
+                aria-label={t('library.listView')}
+                aria-pressed={libraryView === 'list'}
+                disabled={importing}
+                className={cn(
+                  'grid size-7 place-items-center rounded-md outline-none transition-all focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
+                  libraryView === 'list'
+                    ? 'bg-card text-foreground shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+                onClick={() => void setLibraryView('list')}
+              >
+                <ListIcon className="size-3.5" strokeWidth={1.8} />
+              </button>
+            </div>
+
+            <LibraryFilters />
+          </div>
+
+          {importing && (
+            <StatusMessage variant="info" title={t('library.importingTitle')}>
+              {t('library.importingMessage')}
+            </StatusMessage>
+          )}
+
+          {importFeedback && !importing && (
+            <StatusMessage
+              variant={importFeedback.variant}
+              title={importFeedback.title}
+            >
+              <p>{importFeedback.message}</p>
+              {importFeedback.details.length > 0 && (
+                <ul className="mt-2 list-inside list-disc space-y-0.5">
+                  {importFeedback.details.slice(0, 5).map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                  {importFeedback.details.length > 5 && (
+                    <li>
+                      {t('common.moreItems', {
+                        count: importFeedback.details.length - 5,
+                      })}
+                    </li>
+                  )}
+                </ul>
+              )}
+            </StatusMessage>
+          )}
+
+          {error && (
+            <StatusMessage variant="error" title={t('library.loadFailed')}>
+              {error}
+            </StatusMessage>
+          )}
+
+          {loading && books.length === 0 && recentBooks.length === 0 ? (
+            <PageLoading message={t('library.loading')} />
+          ) : showEmptyLibrary ? (
+            <EmptyLibrary
+              onImport={() => void handleImport()}
+              dragActive={dragActive}
+              disabled={importing}
+            />
+          ) : (
+            <div className="flex min-h-0 flex-1 flex-col gap-7">
+              {showRecentSection && recentBooks.length > 0 && (
+                <RecentReadingSection
+                  books={recentBooks}
+                  view={libraryView}
+                  onOpen={handleOpen}
+                  onToggleFavorite={handleToggleFavorite}
+                  onClearRecent={handleClearRecent}
+                />
+              )}
+
+              {showEmptySearch ? (
+                <EmptySearch query={searchQuery.trim()} />
+              ) : showEmptyFilter ? (
+                <StatusMessage variant="info" title={t('library.filterEmptyTitle')}>
+                  {t('library.filterEmptyDescription')}
+                </StatusMessage>
+              ) : books.length > 0 ? (
+                <section
+                  data-testid="library-section"
+                  data-view={libraryView}
+                  aria-labelledby="library-all-heading"
+                  className="flex flex-col gap-4"
+                >
+                  <header className="flex items-baseline justify-between gap-3 border-b border-border/60 pb-3">
+                    <div className="flex items-center gap-2">
+                      <h2
+                        id="library-all-heading"
+                        className="font-serif text-[17px] font-semibold"
+                      >
+                        {t('library.allBooksTitle')}
+                      </h2>
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums">
+                        {books.length}
+                      </span>
+                    </div>
+                  </header>
+                  <div
+                    data-testid="library-books"
+                    data-view={libraryView}
+                    className={
+                      libraryView === 'grid'
+                        ? 'grid auto-rows-min grid-cols-[repeat(auto-fill,minmax(164px,1fr))] gap-4 xl:gap-5'
+                        : 'flex flex-col gap-2'
+                    }
+                  >
+                    {books.map((book) => (
+                      <BookCard
+                        key={book.id}
+                        book={book}
+                        view={libraryView}
+                        onOpen={handleOpen}
+                        onRemove={setRemoveTarget}
+                        onToggleFavorite={handleToggleFavorite}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+            </div>
+          )}
+
+          <CoverSyncBanner refreshLibrary={refreshLibrary} />
         </div>
-        <div className="flex items-center gap-1 rounded-lg border p-1">
-          <Button
-            data-testid="library-view-grid"
-            size="icon"
-            variant={libraryView === 'grid' ? 'secondary' : 'ghost'}
-            onClick={() => void setLibraryView('grid')}
-            aria-label={t('library.gridView')}
-            disabled={importing}
-          >
-            <GridIcon />
-          </Button>
-          <Button
-            data-testid="library-view-list"
-            size="icon"
-            variant={libraryView === 'list' ? 'secondary' : 'ghost'}
-            onClick={() => void setLibraryView('list')}
-            aria-label={t('library.listView')}
-            disabled={importing}
-          >
-            <ListIcon />
-          </Button>
-        </div>
-        <Button
-          data-testid="import-button"
-          onClick={() => void handleImport()}
-          disabled={importing}
-        >
-          <UploadIcon />
-          {importing ? t('common.importing') : t('common.import')}
-        </Button>
       </div>
 
-      <LibraryFilters />
-
-      {importing && (
-        <StatusMessage variant="info" title={t('library.importingTitle')}>
-          {t('library.importingMessage')}
-        </StatusMessage>
-      )}
-
-      {importFeedback && !importing && (
-        <StatusMessage
-          variant={importFeedback.variant}
-          title={importFeedback.title}
-        >
-          <p>{importFeedback.message}</p>
-          {importFeedback.details.length > 0 && (
-            <ul className="mt-2 list-inside list-disc space-y-0.5">
-              {importFeedback.details.slice(0, 5).map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-              {importFeedback.details.length > 5 && (
-                <li>
-                  {t('common.moreItems', {
-                    count: importFeedback.details.length - 5,
-                  })}
-                </li>
-              )}
-            </ul>
-          )}
-        </StatusMessage>
-      )}
-
-      {error && (
-        <StatusMessage variant="error" title={t('library.loadFailed')}>
-          {error}
-        </StatusMessage>
-      )}
-
-      {loading && books.length === 0 && recentBooks.length === 0 ? (
-        <PageLoading message={t('library.loading')} />
-      ) : showEmptyLibrary ? (
-        <EmptyLibrary
-          onImport={() => void handleImport()}
-          dragActive={dragActive}
-          disabled={importing}
-        />
-      ) : (
-        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto">
-          {showRecentSection && recentBooks.length > 0 && (
-            <RecentReadingSection
-              books={recentBooks}
-              view={libraryView}
-              onOpen={handleOpen}
-              onToggleFavorite={handleToggleFavorite}
-              onClearRecent={handleClearRecent}
-            />
-          )}
-
-          {showEmptySearch ? (
-            <EmptySearch query={searchQuery.trim()} />
-          ) : showEmptyFilter ? (
-            <StatusMessage variant="info" title={t('library.filterEmptyTitle')}>
-              {t('library.filterEmptyDescription')}
-            </StatusMessage>
-          ) : books.length > 0 ? (
-            <section
-              data-testid="library-section"
-              data-view={libraryView}
-              aria-labelledby="library-all-heading"
-              className="flex flex-col gap-3"
-            >
-              {showLibrarySectionHeader && (
-                <header className="flex items-baseline justify-between gap-2 border-b pb-2">
-                  <h2 id="library-all-heading" className="text-sm font-semibold">
-                    {t('library.allBooksTitle')}
-                  </h2>
-                  <span className="text-xs text-muted-foreground">
-                    {t('library.bookCount', { count: books.length })}
-                  </span>
-                </header>
-              )}
-              <div
-                data-testid="library-books"
-                data-view={libraryView}
-                className={
-                  libraryView === 'grid'
-                    ? 'grid auto-rows-min grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4'
-                    : 'flex flex-col gap-3'
-                }
-              >
-                {books.map((book) => (
-                  <BookCard
-                    key={book.id}
-                    book={book}
-                    view={libraryView}
-                    onOpen={handleOpen}
-                    onRemove={setRemoveTarget}
-                    onToggleFavorite={handleToggleFavorite}
-                  />
-                ))}
-              </div>
-            </section>
-          ) : null}
+      {dragActive && books.length > 0 && (
+        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-background/70 p-8 backdrop-blur-sm">
+          <div className="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-primary bg-card/95 px-14 py-12 text-center shadow-lg">
+            <span className="grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary">
+              <FolderUpIcon className="size-6" strokeWidth={1.6} />
+            </span>
+            <p className="font-serif text-xl font-semibold">
+              {t('library.dropTitle')}
+            </p>
+            <p className="text-[13px] text-muted-foreground">
+              {t('library.dropHint')}
+            </p>
+          </div>
         </div>
       )}
-
-      <CoverSyncBanner refreshLibrary={refreshLibrary} />
 
       <Dialog open={!!removeTarget} onOpenChange={() => setRemoveTarget(null)}>
         <DialogContent>

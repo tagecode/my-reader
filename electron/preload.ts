@@ -2,6 +2,20 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { UpdateStatus } from './updater'
 
 const api = {
+  platform: process.platform as string,
+  windowMinimize: () => ipcRenderer.send('window:minimize'),
+  windowToggleMaximize: () => ipcRenderer.send('window:toggleMaximize'),
+  windowClose: () => ipcRenderer.send('window:close'),
+  windowIsMaximized: () =>
+    ipcRenderer.invoke('window:isMaximized') as Promise<boolean>,
+  onWindowMaximizedChange: (callback: (maximized: boolean) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, maximized: boolean) =>
+      callback(maximized)
+    ipcRenderer.on('app:windowMaximizedChanged', listener)
+    return () => {
+      ipcRenderer.removeListener('app:windowMaximizedChanged', listener)
+    }
+  },
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
   getDataPath: () => ipcRenderer.invoke('app:getDataPath') as Promise<string>,
   setWindowTitle: (title: string) =>

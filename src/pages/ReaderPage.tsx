@@ -1,5 +1,7 @@
+import { BookOpenIcon } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { WindowControls } from '@/components/layout/WindowControls'
 import { EpubReader } from '@/components/reader/EpubReader'
 import { PdfReader } from '@/components/reader/PdfReader'
 import {
@@ -11,6 +13,8 @@ import { ReaderToolbar } from '@/components/reader/ReaderToolbar'
 import { TxtReader } from '@/components/reader/TxtReader'
 import { PageError, PageLoading } from '@/components/ui/page-state'
 import { parseBookmarkPosition, useBookmarks } from '@/hooks/useBookmarks'
+import { isMac } from '@/lib/platform'
+import { cn } from '@/lib/utils'
 import { useAppStore } from '@/stores/app-store'
 import type { Book, Bookmark } from '@/types/electron'
 import type { ReaderNavigationHandle, TocItem } from '@/types/reader-navigation'
@@ -22,6 +26,30 @@ function patchSetting(key: string, value: string) {
     settings: { ...state.settings, [key]: value },
   }))
   void window.electronAPI?.setSetting(key, value)
+}
+
+function ReaderShell({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex h-full flex-col bg-background">
+      <div
+        className={cn(
+          'app-drag flex h-11 shrink-0 items-center gap-2 border-b border-border/60 bg-background/85 px-2.5 backdrop-blur-xl',
+          isMac && 'pl-[88px]',
+        )}
+      >
+        <span className="grid size-6 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground shadow-xs">
+          <BookOpenIcon className="size-3.5" strokeWidth={1.9} />
+        </span>
+        <span className="truncate text-[12px] font-medium text-muted-foreground">
+          {t('app.name')}
+        </span>
+        <div className="min-w-0 flex-1" />
+        <WindowControls className="-mr-2.5" />
+      </div>
+      {children}
+    </div>
+  )
 }
 
 function ReaderContent({ bookId }: { bookId: string }) {
@@ -61,6 +89,7 @@ function ReaderContent({ bookId }: { bookId: string }) {
   }, [setCurrentBookId, setPage])
 
   const handleToggleSidebar = useCallback(() => {
+    setShowSettings(false)
     setShowSidebar((open) => {
       if (!open && book?.format === 'epub' && toc.length > 0) {
         setSidebarTab('toc')
@@ -68,6 +97,16 @@ function ReaderContent({ bookId }: { bookId: string }) {
       return !open
     })
   }, [book?.format, toc.length])
+
+  const handleToggleSettings = useCallback(() => {
+    setShowSidebar(false)
+    setShowSettings((open) => !open)
+  }, [])
+
+  const closePanels = useCallback(() => {
+    setShowSidebar(false)
+    setShowSettings(false)
+  }, [])
 
   const handleAddBookmark = useCallback(async () => {
     const snapshot = navRef.current?.getBookmarkSnapshot()
@@ -79,6 +118,7 @@ function ReaderContent({ bookId }: { bookId: string }) {
       t('reader.bookmarkDefault', { percent: Math.round(progressPercent) })
 
     await addBookmark(label, snapshot, progressPercent)
+    setShowSettings(false)
     setShowSidebar(true)
     setSidebarTab('bookmarks')
   }, [addBookmark, locationLabel, progressPercent, t])
@@ -151,23 +191,34 @@ function ReaderContent({ bookId }: { bookId: string }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') handleBack()
+      if (e.key !== 'Escape') return
+      if (showSidebar || showSettings) {
+        closePanels()
+        return
+      }
+      handleBack()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [handleBack])
+  }, [closePanels, handleBack, showSettings, showSidebar])
 
   if (loadState === 'loading') {
-    return <PageLoading message={t('reader.opening')} />
+    return (
+      <ReaderShell>
+        <PageLoading message={t('reader.opening')} />
+      </ReaderShell>
+    )
   }
 
   if (loadState === 'error' || !book) {
     return (
-      <PageError
-        title={t('reader.cannotOpen')}
-        message={loadError ?? t('common.unknownError')}
-        onBack={handleBack}
-      />
+      <ReaderShell>
+        <PageError
+          title={t('reader.cannotOpen')}
+          message={loadError ?? t('common.unknownError')}
+          onBack={handleBack}
+        />
+      </ReaderShell>
     )
   }
 
@@ -181,7 +232,8 @@ function ReaderContent({ bookId }: { bookId: string }) {
         onToggleSidebar={handleToggleSidebar}
         sidebarOpen={showSidebar}
         onAddBookmark={() => void handleAddBookmark()}
-        onToggleSettings={() => setShowSettings((v) => !v)}
+        onToggleSettings={handleToggleSettings}
+        settingsOpen={showSettings}
       />
       <div className="relative min-h-0 flex-1">
         <div className="absolute inset-0 flex min-h-0 flex-col overflow-hidden">
@@ -220,19 +272,15 @@ function ReaderContent({ bookId }: { bookId: string }) {
         </div>
 
         {(showSidebar || showSettings) && (
-          <button
-            type="button"
-            className="absolute inset-0 z-10 bg-black/20"
-            aria-label={t('common.close')}
-            onClick={() => {
-              setShowSidebar(false)
-              setShowSettings(false)
-            }}
+          <div
+            role="presentation"
+            className="absolute inset-0 z-10 bg-[#241a15]/25 backdrop-blur-[1px] animate-fade-in"
+            onClick={closePanels}
           />
         )}
 
         {showSidebar && (
-          <div className="absolute inset-y-0 left-0 z-20 flex shadow-lg">
+          <div className="absolute inset-y-0 left-0 z-20 flex animate-slide-in-left shadow-xl">
             <ReaderSidebar
               toc={toc}
               showToc={showToc}
@@ -243,12 +291,13 @@ function ReaderContent({ bookId }: { bookId: string }) {
               onTocSelect={(href) => void handleTocSelect(href)}
               onBookmarkSelect={(b) => void handleBookmarkSelect(b)}
               onBookmarkRemove={(id) => void removeBookmark(id)}
+              onClose={closePanels}
             />
           </div>
         )}
 
         {showSettings && (
-          <div className="absolute inset-y-0 right-0 z-20 flex shadow-lg">
+          <div className="absolute inset-y-0 right-0 z-20 flex animate-slide-in-right shadow-xl">
             <ReaderSettingsPanel
               fontSize={fontSize}
               readingWidth={readingWidth}
@@ -256,13 +305,14 @@ function ReaderContent({ bookId }: { bookId: string }) {
               onReadingWidthChange={(v) =>
                 patchSetting('readingWidth', String(v))
               }
+              onClose={closePanels}
             />
           </div>
         )}
       </div>
-      <footer className="h-1 shrink-0 bg-muted">
+      <footer aria-hidden className="h-[3px] shrink-0 bg-border/40">
         <div
-          className="h-full bg-primary transition-all"
+          className="h-full rounded-r-full bg-gradient-to-r from-primary/60 to-primary transition-[width] duration-300"
           style={{ width: `${Math.min(100, progressPercent)}%` }}
         />
       </footer>
@@ -283,11 +333,13 @@ export function ReaderPage() {
 
   if (!currentBookId || !window.electronAPI) {
     return (
-      <PageError
-        title={t('reader.cannotOpen')}
-        message={t('reader.notSelected')}
-        onBack={handleBack}
-      />
+      <ReaderShell>
+        <PageError
+          title={t('reader.cannotOpen')}
+          message={t('reader.notSelected')}
+          onBack={handleBack}
+        />
+      </ReaderShell>
     )
   }
 

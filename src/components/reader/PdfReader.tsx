@@ -1,6 +1,13 @@
 import * as pdfjs from 'pdfjs-dist'
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  Loader2Icon,
+  ZoomInIcon,
+  ZoomOutIcon,
+} from 'lucide-react'
+import {
   forwardRef,
   useCallback,
   useEffect,
@@ -84,7 +91,8 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
         })
         const canvas = document.createElement('canvas')
         canvas.dataset.page = String(pageNum)
-        canvas.className = 'mx-auto mb-4 max-w-full shadow-sm'
+        canvas.className =
+          'mx-auto mb-5 max-w-full rounded-[2px] bg-white shadow-[0_2px_18px_rgba(60,40,30,0.14)]'
         const ctx = canvas.getContext('2d')
         if (!ctx) return null
 
@@ -625,61 +633,99 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2">
-        <Button
-          data-testid="pdf-zoom-out"
-          size="sm"
-          variant="outline"
-          disabled={rerendering}
-          onClick={() => changeScale(scale - 0.1)}
-        >
-          {t('common.zoomOut')}
-        </Button>
-        <span
-          data-testid="pdf-zoom"
-          className="min-w-12 text-center text-xs text-muted-foreground"
-        >
-          {rerendering ? t('common.rerendering') : `${Math.round(scale * 100)}%`}
-        </span>
-        <Button
-          data-testid="pdf-zoom-in"
-          size="sm"
-          variant="outline"
-          disabled={rerendering}
-          onClick={() => changeScale(scale + 0.1)}
-        >
-          {t('common.zoomIn')}
-        </Button>
-        <div className="flex items-center gap-1">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border/50 bg-card/25 px-4 py-1.5">
+        <div className="flex items-center gap-0.5 rounded-lg bg-muted/50 p-0.5">
+          <Button
+            data-testid="pdf-zoom-out"
+            size="icon"
+            variant="ghost"
+            className="size-7 rounded-md"
+            disabled={rerendering}
+            aria-label={t('common.zoomOut')}
+            title={t('common.zoomOut')}
+            onClick={() => changeScale(scale - 0.1)}
+          >
+            <ZoomOutIcon className="size-4" strokeWidth={1.8} />
+          </Button>
+          <span
+            data-testid="pdf-zoom"
+            className="min-w-11 text-center text-[11px] font-medium text-muted-foreground tabular-nums"
+          >
+            {rerendering ? t('common.rerendering') : `${Math.round(scale * 100)}%`}
+          </span>
+          <Button
+            data-testid="pdf-zoom-in"
+            size="icon"
+            variant="ghost"
+            className="size-7 rounded-md"
+            disabled={rerendering}
+            aria-label={t('common.zoomIn')}
+            title={t('common.zoomIn')}
+            onClick={() => changeScale(scale + 0.1)}
+          >
+            <ZoomInIcon className="size-4" strokeWidth={1.8} />
+          </Button>
+        </div>
+
+        <span aria-hidden className="h-5 w-px bg-border/70" />
+
+        <div className="flex items-center gap-1 rounded-lg border border-border/60 bg-card px-1 py-0.5 shadow-xs">
+          <Button
+            size="icon"
+            variant="ghost"
+            className="size-7 rounded-md"
+            disabled={docLoading || Number(pageInput) <= 1}
+            aria-label={t('reader.previousPage')}
+            title={t('reader.previousPage')}
+            onClick={() => void goToPage(getCurrentPage() - 1)}
+          >
+            <ChevronLeftIcon className="size-4" strokeWidth={1.8} />
+          </Button>
           <Input
             ref={pageInputRef}
             data-testid="pdf-page-input"
-            className="h-8 w-14 px-2 text-center"
+            className="h-7 w-11 border-0 bg-transparent px-1 text-center text-xs shadow-none focus-visible:ring-0"
             value={pageInput}
+            aria-label={t('common.progress')}
             onChange={(e) => setPageInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && jumpToPage()}
           />
           <span
             data-testid="pdf-page-total"
-            className="text-xs text-muted-foreground"
+            className="text-[11px] text-muted-foreground tabular-nums"
           >
             / {numPages}
           </span>
           <Button
+            size="icon"
+            variant="ghost"
+            className="size-7 rounded-md"
+            disabled={docLoading || Number(pageInput) >= numPages}
+            aria-label={t('reader.nextPage')}
+            title={t('reader.nextPage')}
+            onClick={() => void goToPage(getCurrentPage() + 1)}
+          >
+            <ChevronRightIcon className="size-4" strokeWidth={1.8} />
+          </Button>
+          <Button
             data-testid="pdf-jump"
             size="sm"
             variant="secondary"
+            className="h-7 rounded-md px-2.5 text-[11px]"
             onClick={jumpToPage}
           >
             {t('common.jump')}
           </Button>
         </div>
-        <span className="text-xs text-muted-foreground">{t('reader.pdfKeysHint')}</span>
+
+        <span className="ml-auto hidden text-[10.5px] text-muted-foreground lg:block">
+          {t('reader.pdfKeysHint')}
+        </span>
       </div>
       <div
         ref={containerRef}
         data-testid="pdf-scroll"
-        className="relative min-h-0 flex-1 overflow-y-auto bg-muted/30 py-4 outline-none"
+        className="relative min-h-0 flex-1 overflow-y-auto bg-muted/25 py-6 outline-none"
         tabIndex={0}
         title={t('reader.pdfKeysHintFull')}
         onScroll={updateProgressFromScroll}
@@ -690,7 +736,8 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
         }}
       >
         {docLoading && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/80 text-muted-foreground">
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-background/85 text-[13px] text-muted-foreground backdrop-blur-sm">
+            <Loader2Icon className="size-6 animate-spin text-primary" />
             {t('reader.pdfLoading')}
           </div>
         )}

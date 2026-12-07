@@ -1,4 +1,5 @@
 import { app, BrowserWindow, ipcMain, Menu, shell } from 'electron'
+import type { IpcMainEvent } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -33,12 +34,19 @@ function resolveWindowIcon(): string | undefined {
 
 function createWindow(): void {
   const iconPath = resolveWindowIcon()
+  const isMac = process.platform === 'darwin'
   mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
     minWidth: 900,
     minHeight: 600,
     title: 'My Reader',
+    // 全平台统一为无边框窗口：macOS 保留原生红绿灯，Windows/Linux 使用自绘窗口按钮。
+    ...(isMac
+      ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 16, y: 15 } }
+      : { frame: false }),
+    backgroundColor: '#F6F0E7',
+    show: false,
     autoHideMenuBar: true,
     ...(iconPath ? { icon: iconPath } : {}),
     webPreferences: {
@@ -49,9 +57,19 @@ function createWindow(): void {
     },
   })
 
+  mainWindow.once('ready-to-show', () => {
+    mainWindow?.show()
+  })
+
+  const emitMaximizedState = () => {
+    mainWindow?.webContents.send('app:windowMaximizedChanged', mainWindow.isMaximized())
+  }
+  mainWindow.on('maximize', emitMaximizedState)
+  mainWindow.on('unmaximize', emitMaximizedState)
+
   // Win/Linux：彻底隐藏窗口内菜单栏（Alt 也不会弹出）
   mainWindow.setMenu(null)
-  if (process.platform !== 'darwin') {
+  if (!isMac) {
     mainWindow.setMenuBarVisibility(false)
   }
 
@@ -66,6 +84,24 @@ function createWindow(): void {
   } else {
     mainWindow.loadFile(path.join(process.env.DIST!, 'index.html'))
   }
+}
+
+function registerWindowHandlers(): void {
+  const windowFrom = (event: IpcMainEvent) =>
+    BrowserWindow.fromWebContents(event.sender) ?? mainWindow
+
+  ipcMain.on('window:minimize', (event) => windowFrom(event)?.minimize())
+  ipcMain.on('window:close', (event) => windowFrom(event)?.close())
+  ipcMain.on('window:toggleMaximize', (event) => {
+    const win = windowFrom(event)
+    if (!win) return
+    if (win.isMaximized()) win.unmaximize()
+    else win.maximize()
+  })
+  ipcMain.handle('window:isMaximized', (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    return win?.isMaximized() ?? false
+  })
 }
 
 function sendOpenFiles(paths: string[]) {
@@ -96,6 +132,7 @@ if (!gotLock) {
     Menu.setApplicationMenu(null)
 
     setupLocalFileProtocol()
+    registerWindowHandlers()
     registerIpcHandlers()
     registerUpdaterIpc()
     createWindow()
@@ -132,7 +169,6 @@ app.on('before-quit', () => {
   closeDatabase()
 })
 
-if (process.platform === 'win32' || process.platform === 'linux') {
-  const fileArg = process.argv.find((a) => /\.(epub|txt|pdf)$/i.test(a))
-  if (fileArg) pendingOpenFiles.push(fileArg)
-}
+// 直接以文件参数启动时（含 macOS 命令行启动）排队打开
+const startupFileArg = process.argv.find((a) => /\.(epub|txt|pdf)$/i.test(a))
+if (startupFileArg) pendingOpenFiles.push(startupFileArg)

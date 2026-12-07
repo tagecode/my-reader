@@ -1,17 +1,29 @@
-import { GridIcon, ListIcon } from 'lucide-react'
+import {
+  BookOpenIcon,
+  CheckIcon,
+  ClipboardIcon,
+  DatabaseIcon,
+  HardDriveIcon,
+  LayoutGridIcon,
+  ListIcon,
+  SlidersHorizontalIcon,
+  SparklesIcon,
+  TypeIcon,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ThemePreviewCard } from '@/components/common/ThemePreviewCard'
+import { UpdateSettings } from '@/components/settings/UpdateSettings'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Separator } from '@/components/ui/separator'
+import { PageLoading } from '@/components/ui/page-state'
 import { StatusMessage } from '@/components/ui/status-message'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { PageLoading } from '@/components/ui/page-state'
-import { UpdateSettings } from '@/components/settings/UpdateSettings'
 import { changeAppLocale } from '@/lib/i18n/change-locale'
 import type { LocalePreference } from '@/lib/i18n/locale'
+import { cn } from '@/lib/utils'
 import { useAppStore, type LibraryView } from '@/stores/app-store'
 
 const LOCALE_OPTIONS: { value: LocalePreference; labelKey: string }[] = [
@@ -20,6 +32,27 @@ const LOCALE_OPTIONS: { value: LocalePreference; labelKey: string }[] = [
   { value: 'zh-TW', labelKey: 'settings.languageZhTW' },
   { value: 'en', labelKey: 'settings.languageEn' },
 ]
+
+const TAB_ICONS = {
+  reading: BookOpenIcon,
+  general: SlidersHorizontalIcon,
+  data: DatabaseIcon,
+} as const
+
+function SettingsSectionHeading({
+  title,
+  description,
+}: {
+  title: string
+  description: string
+}) {
+  return (
+    <div className="mb-4 flex flex-col gap-1">
+      <h2 className="font-serif text-[18px] font-semibold tracking-tight">{title}</h2>
+      <p className="text-[12px] text-muted-foreground">{description}</p>
+    </div>
+  )
+}
 
 function ReadingSettingsForm({
   settings,
@@ -34,38 +67,73 @@ function ReadingSettingsForm({
   const [fontSize, setFontSize] = useState(settings.fontSize ?? '18')
   const [readingWidth, setReadingWidth] = useState(settings.readingWidth ?? '720')
 
+  const previewSize = Number(fontSize) || 18
+  const previewWidth = Math.min(Number(readingWidth) || 720, 560)
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('settings.readingDefaultsTitle')}</CardTitle>
+    <Card className="overflow-hidden">
+      <CardHeader className="pb-0">
+        <CardTitle className="font-serif text-[16px]">
+          {t('settings.readingDefaultsTitle')}
+        </CardTitle>
         <CardDescription>{t('settings.readingDefaultsDescription')}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-6">
-        <div className="grid gap-4 sm:grid-cols-[10rem_1fr] sm:items-center">
-          <Label htmlFor="fontSize">{t('settings.fontSizeLabel')}</Label>
-          <Input
-            id="fontSize"
-            data-testid="font-size-input"
-            type="number"
-            min={12}
-            max={32}
-            className="w-full max-w-[8rem]"
-            value={fontSize}
-            onChange={(e) => setFontSize(e.target.value)}
-          />
-          <Label htmlFor="readingWidth">{t('settings.readingWidthLabel')}</Label>
-          <Input
-            id="readingWidth"
-            data-testid="reading-width-input"
-            type="number"
-            min={480}
-            max={1200}
-            className="w-full max-w-[8rem]"
-            value={readingWidth}
-            onChange={(e) => setReadingWidth(e.target.value)}
-          />
+      <CardContent className="flex flex-col gap-5 pt-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="fontSize" className="flex items-center gap-1.5">
+              <TypeIcon className="size-3.5 text-muted-foreground" strokeWidth={1.8} />
+              {t('settings.fontSizeLabel')}
+            </Label>
+            <div className="relative">
+              <Input
+                id="fontSize"
+                data-testid="font-size-input"
+                type="number"
+                min={12}
+                max={32}
+                className="pr-8 tabular-nums"
+                value={fontSize}
+                onChange={(e) => setFontSize(e.target.value)}
+              />
+              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] text-muted-foreground">
+                px
+              </span>
+            </div>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="readingWidth">{t('settings.readingWidthLabel')}</Label>
+            <div className="relative">
+              <Input
+                id="readingWidth"
+                data-testid="reading-width-input"
+                type="number"
+                min={480}
+                max={1200}
+                className="pr-8 tabular-nums"
+                value={readingWidth}
+                onChange={(e) => setReadingWidth(e.target.value)}
+              />
+              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] text-muted-foreground">
+                px
+              </span>
+            </div>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 border-t pt-4">
+
+        <div className="rounded-xl border border-border/60 bg-muted/25 p-4">
+          <p className="mb-2 text-[10px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
+            {t('settings.previewLabel')}
+          </p>
+          <p
+            className="mx-auto font-serif leading-[1.85] text-foreground/90"
+            style={{ fontSize: `${Math.min(Math.max(previewSize, 12), 28)}px`, maxWidth: previewWidth }}
+          >
+            {t('settings.previewText')}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-4">
           <Button
             data-testid="save-reading"
             className="w-fit"
@@ -98,25 +166,21 @@ function ThemeSettings({
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('settings.themeTitle')}</CardTitle>
-        <CardDescription>{t('settings.themeDescription')}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex gap-2">
-        <Button
-          data-testid="theme-light"
-          variant={theme === 'light' ? 'default' : 'outline'}
-          onClick={() => void onThemeChange('light')}
-        >
-          {t('reader.dayMode')}
-        </Button>
-        <Button
-          data-testid="theme-dark"
-          variant={theme === 'dark' ? 'default' : 'outline'}
-          onClick={() => void onThemeChange('dark')}
-        >
-          {t('reader.nightMode')}
-        </Button>
+      <CardContent className="p-4">
+        <div className="grid grid-cols-2 gap-2.5">
+          <ThemePreviewCard
+            tone="light"
+            label={t('reader.dayMode')}
+            active={theme === 'light'}
+            onClick={() => void onThemeChange('light')}
+          />
+          <ThemePreviewCard
+            tone="dark"
+            label={t('reader.nightMode')}
+            active={theme === 'dark'}
+            onClick={() => void onThemeChange('dark')}
+          />
+        </div>
       </CardContent>
     </Card>
   )
@@ -131,29 +195,60 @@ function LibraryViewSettings({
 }) {
   const { t } = useTranslation()
 
+  const options: { value: LibraryView; label: string; icon: typeof ListIcon }[] = [
+    { value: 'list', label: t('settings.libraryLayoutList'), icon: ListIcon },
+    { value: 'grid', label: t('settings.libraryLayoutGrid'), icon: LayoutGridIcon },
+  ]
+
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('settings.libraryLayoutTitle')}</CardTitle>
-        <CardDescription>{t('settings.libraryLayoutDescription')}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-wrap gap-2">
-        <Button
-          data-testid="library-layout-list"
-          variant={libraryView === 'list' ? 'default' : 'outline'}
-          onClick={() => void onLibraryViewChange('list')}
-        >
-          <ListIcon />
-          {t('settings.libraryLayoutList')}
-        </Button>
-        <Button
-          data-testid="library-layout-grid"
-          variant={libraryView === 'grid' ? 'default' : 'outline'}
-          onClick={() => void onLibraryViewChange('grid')}
-        >
-          <GridIcon />
-          {t('settings.libraryLayoutGrid')}
-        </Button>
+      <CardContent className="p-4">
+        <div className="grid max-w-[560px] grid-cols-2 gap-2.5">
+          {options.map(({ value, label, icon: Icon }) => {
+            const active = libraryView === value
+            return (
+              <button
+                key={value}
+                type="button"
+                data-testid={`library-layout-${value}`}
+                aria-pressed={active}
+                onClick={() => void onLibraryViewChange(value)}
+                className={cn(
+                  'flex flex-col gap-2 rounded-xl border p-2.5 text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
+                  active
+                    ? 'border-primary/55 bg-primary/[0.06] text-foreground ring-1 ring-primary/15'
+                    : 'border-border/70 bg-card text-muted-foreground hover:border-primary/30',
+                )}
+              >
+                <span className="flex h-14 w-full items-center justify-center gap-1.5 rounded-lg bg-muted/40 px-2">
+                  {value === 'grid' ? (
+                    <span className="grid grid-cols-3 gap-1">
+                      {Array.from({ length: 6 }).map((_, i) => (
+                        <span
+                          key={i}
+                          className="h-4 w-3 rounded-[2px] border border-current/20 bg-current/10"
+                        />
+                      ))}
+                    </span>
+                  ) : (
+                    <span className="flex w-full flex-col gap-1">
+                      {Array.from({ length: 4 }).map((_, i) => (
+                        <span key={i} className="flex items-center gap-1">
+                          <span className="h-3 w-2.5 rounded-[2px] border border-current/20 bg-current/10" />
+                          <span className="h-0.5 flex-1 rounded-full bg-current/20" />
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                </span>
+                <span className="flex items-center gap-1 text-[11.5px] font-medium">
+                  <Icon className="size-3.5" strokeWidth={1.8} />
+                  {label}
+                </span>
+              </button>
+            )
+          })}
+        </div>
       </CardContent>
     </Card>
   )
@@ -170,21 +265,30 @@ function LanguageSettings({
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('settings.languageTitle')}</CardTitle>
-        <CardDescription>{t('settings.languageDescription')}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-wrap gap-2">
-        {LOCALE_OPTIONS.map(({ value, labelKey }) => (
-          <Button
-            key={value}
-            variant={locale === value ? 'default' : 'outline'}
-            data-testid={`locale-${value}`}
-            onClick={() => void onLocaleChange(value)}
-          >
-            {t(labelKey)}
-          </Button>
-        ))}
+      <CardContent className="p-4">
+        <div className="grid max-w-[560px] grid-cols-2 gap-2">
+          {LOCALE_OPTIONS.map(({ value, labelKey }) => {
+            const active = locale === value
+            return (
+              <button
+                key={value}
+                type="button"
+                data-testid={`locale-${value}`}
+                aria-pressed={active}
+                onClick={() => void onLocaleChange(value)}
+                className={cn(
+                  'flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-[12.5px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
+                  active
+                    ? 'border-primary/55 bg-primary/[0.06] font-medium'
+                    : 'border-border/70 bg-card text-muted-foreground hover:border-primary/30 hover:text-foreground',
+                )}
+              >
+                {t(labelKey)}
+                {active && <CheckIcon className="size-3.5 text-primary" strokeWidth={2} />}
+              </button>
+            )
+          })}
+        </div>
       </CardContent>
     </Card>
   )
@@ -196,6 +300,7 @@ export function SettingsPage() {
   const loadSettings = useAppStore((s) => s.loadSettings)
   const applyTheme = useAppStore((s) => s.applyTheme)
   const [dataPath, setDataPath] = useState('')
+  const [copied, setCopied] = useState(false)
   const [feedback, setFeedback] = useState<{
     variant: 'success' | 'info'
     message: string
@@ -245,71 +350,159 @@ export function SettingsPage() {
     setTimeout(() => setFeedback(null), 2500)
   }
 
+  const handleCopyPath = async () => {
+    if (!dataPath) return
+    await navigator.clipboard.writeText(dataPath)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
   return (
-    <div className="flex flex-1 flex-col overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold">{t('settings.title')}</h1>
-        </div>
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-6 px-5 pt-7 pb-12 sm:px-7 lg:px-9">
+        <header className="flex flex-col gap-2">
+          <span className="flex items-center gap-1.5 text-[10px] font-medium tracking-[0.16em] text-primary uppercase">
+            <SparklesIcon className="size-3" strokeWidth={1.9} />
+            {t('settings.eyebrow')}
+          </span>
+          <h1 className="font-serif text-[27px] leading-tight font-semibold tracking-tight">
+            {t('settings.title')}
+          </h1>
+          <p className="max-w-xl text-[12.5px] leading-relaxed text-muted-foreground">
+            {t('settings.pageDescription')}
+          </p>
+        </header>
 
         {feedback && (
           <StatusMessage variant={feedback.variant}>{feedback.message}</StatusMessage>
         )}
 
-        <Tabs defaultValue="reading" className="flex flex-col gap-4">
-          <TabsList className="w-fit">
-            <TabsTrigger value="reading" data-testid="settings-tab-reading">
-              {t('settings.tabReading')}
-            </TabsTrigger>
-            <TabsTrigger value="general" data-testid="settings-tab-general">
-              {t('settings.tabGeneral')}
-            </TabsTrigger>
-            <TabsTrigger value="data" data-testid="settings-tab-data">
-              {t('settings.tabData')}
-            </TabsTrigger>
+        <Tabs
+          defaultValue="reading"
+          orientation="vertical"
+          className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8"
+        >
+          <div className="w-full shrink-0 lg:sticky lg:top-0 lg:w-[212px]">
+          <TabsList className="w-full rounded-2xl border border-border/60 bg-card/60 p-1.5 shadow-xs data-[orientation=vertical]:bg-card/60">
+            {(
+              [
+                ['reading', t('settings.tabReading'), t('settings.tabReadingDesc')],
+                ['general', t('settings.tabGeneral'), t('settings.tabGeneralDesc')],
+                ['data', t('settings.tabData'), t('settings.tabDataDesc')],
+              ] as const
+            ).map(([value, label, description]) => {
+              const Icon = TAB_ICONS[value]
+              return (
+                <TabsTrigger
+                  key={value}
+                  value={value}
+                  data-testid={`settings-tab-${value}`}
+                  className="h-auto justify-start gap-2.5 px-2.5 py-2"
+                >
+                  <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-border/60 bg-background/70 text-muted-foreground">
+                    <Icon className="size-3.5" strokeWidth={1.8} />
+                  </span>
+                  <span className="flex flex-col items-start gap-0.5">
+                    <span className="text-[12.5px] font-medium">{label}</span>
+                    <span className="text-[10px] font-normal text-muted-foreground">
+                      {description}
+                    </span>
+                  </span>
+                </TabsTrigger>
+              )
+            })}
           </TabsList>
+          </div>
 
-          <TabsContent value="reading" className="flex flex-col gap-4">
-            <ThemeSettings theme={theme} onThemeChange={handleThemeChange} />
+          <div className="min-w-0 max-w-[760px] flex-1">
+            <TabsContent value="reading" className="mt-0 flex flex-col gap-6">
+              <section>
+                <SettingsSectionHeading
+                  title={t('settings.themeTitle')}
+                  description={t('settings.themeDescription')}
+                />
+                <ThemeSettings theme={theme} onThemeChange={handleThemeChange} />
+              </section>
+              <section>
+                <ReadingSettingsForm
+                  key={settingsFormKey}
+                  settings={settings}
+                  onPersist={persist}
+                  onReset={handleReset}
+                />
+              </section>
+            </TabsContent>
 
-            <ReadingSettingsForm
-              key={settingsFormKey}
-              settings={settings}
-              onPersist={persist}
-              onReset={handleReset}
-            />
-          </TabsContent>
+            <TabsContent value="general" className="mt-0 flex flex-col gap-6">
+              <section>
+                <SettingsSectionHeading
+                  title={t('settings.libraryLayoutTitle')}
+                  description={t('settings.libraryLayoutDescription')}
+                />
+                <LibraryViewSettings
+                  libraryView={libraryView}
+                  onLibraryViewChange={setLibraryView}
+                />
+              </section>
+              <section>
+                <SettingsSectionHeading
+                  title={t('settings.languageTitle')}
+                  description={t('settings.languageDescription')}
+                />
+                <LanguageSettings locale={locale} onLocaleChange={handleLocaleChange} />
+              </section>
+              <section>
+                <SettingsSectionHeading
+                  title={t('settings.updatesTitle')}
+                  description={t('settings.updatesDescription')}
+                />
+                <UpdateSettings />
+              </section>
+            </TabsContent>
 
-        <TabsContent value="general" className="flex flex-col gap-4">
-          <LibraryViewSettings
-            libraryView={libraryView}
-            onLibraryViewChange={setLibraryView}
-          />
-          <LanguageSettings locale={locale} onLocaleChange={handleLocaleChange} />
-          <UpdateSettings />
-        </TabsContent>
-
-          <TabsContent value="data">
-            <Card>
-              <CardHeader>
-                <CardTitle>{t('settings.dataTitle')}</CardTitle>
-                <CardDescription>{t('settings.dataDescription')}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-2">
-                <Label>{t('settings.dbPath')}</Label>
-                {dataPath ? (
-                  <code className="rounded-md bg-muted p-3 text-xs break-all">
-                    {dataPath}
-                  </code>
-                ) : (
-                  <PageLoading message={t('settings.loadingPath')} className="min-h-16" />
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
+            <TabsContent value="data" className="mt-0 flex flex-col gap-6">
+              <section>
+                <SettingsSectionHeading
+                  title={t('settings.dataTitle')}
+                  description={t('settings.dataDescription')}
+                />
+                <Card>
+                  <CardContent className="flex flex-col gap-2.5 p-4">
+                    <div className="flex items-center gap-2 text-[13px] font-medium">
+                      <span className="grid size-7 place-items-center rounded-lg bg-primary/10 text-primary">
+                        <HardDriveIcon className="size-3.5" strokeWidth={1.8} />
+                      </span>
+                      {t('settings.dbPath')}
+                    </div>
+                    {dataPath ? (
+                      <div className="flex items-start gap-2 rounded-xl border border-border/60 bg-muted/40 p-2.5">
+                        <code className="min-w-0 flex-1 text-[11.5px] leading-relaxed break-all text-muted-foreground">
+                          {dataPath}
+                        </code>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="size-7 shrink-0 rounded-lg"
+                          aria-label={copied ? t('settings.copied') : t('settings.copyPath')}
+                          title={copied ? t('settings.copied') : t('settings.copyPath')}
+                          onClick={() => void handleCopyPath()}
+                        >
+                          {copied ? (
+                            <CheckIcon className="size-3.5 text-primary" strokeWidth={2} />
+                          ) : (
+                            <ClipboardIcon className="size-3.5" strokeWidth={1.8} />
+                          )}
+                        </Button>
+                      </div>
+                    ) : (
+                      <PageLoading message={t('settings.loadingPath')} className="min-h-16" />
+                    )}
+                  </CardContent>
+                </Card>
+              </section>
+            </TabsContent>
+          </div>
         </Tabs>
-
-        <Separator />
       </div>
     </div>
   )

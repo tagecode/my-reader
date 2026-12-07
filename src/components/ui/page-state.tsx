@@ -1,4 +1,4 @@
-import { AlertCircleIcon, Loader2Icon } from 'lucide-react'
+import { AlertCircleIcon, Loader2Icon, SearchXIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -22,9 +22,13 @@ export function PageLoading({
         className,
       )}
     >
-      <Loader2Icon className="size-8 animate-spin" aria-hidden />
+      <span className="grid size-14 place-items-center rounded-2xl border border-border/60 bg-card shadow-xs">
+        <Loader2Icon className="size-6 animate-spin text-primary" aria-hidden />
+      </span>
       <div className="flex max-w-sm flex-col items-center gap-1 text-center">
-        <p className="text-sm">{message ?? t('common.loading')}</p>
+        <p className="text-sm font-medium text-foreground">
+          {message ?? t('common.loading')}
+        </p>
         {hint && <p className="text-xs text-muted-foreground/80">{hint}</p>}
       </div>
     </div>
@@ -56,9 +60,13 @@ export function PageError({
         className,
       )}
     >
-      <AlertCircleIcon className="size-10 text-destructive" aria-hidden />
+      <span className="grid size-16 place-items-center rounded-2xl border border-destructive/20 bg-destructive/8">
+        <AlertCircleIcon className="size-7 text-destructive" aria-hidden />
+      </span>
       <div className="flex max-w-md flex-col gap-2">
-        <h2 className="text-lg font-semibold">{title ?? t('page.errorTitle')}</h2>
+        <h2 className="font-serif text-xl font-semibold">
+          {title ?? t('page.errorTitle')}
+        </h2>
         <p className="text-sm text-muted-foreground">{message}</p>
         {detail && (
           <p className="break-all text-xs text-muted-foreground/80">{detail}</p>
@@ -92,11 +100,16 @@ export function EmptySearch({ query, className }: EmptySearchProps) {
   return (
     <div
       className={cn(
-        'flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center text-muted-foreground',
+        'flex min-h-[280px] flex-1 flex-col items-center justify-center gap-2 p-8 text-center text-muted-foreground',
         className,
       )}
     >
-      <p className="text-sm">{t('search.noResults', { query })}</p>
+      <span className="mb-1 grid size-12 place-items-center rounded-2xl border border-border/60 bg-card shadow-xs">
+        <SearchXIcon className="size-5 text-muted-foreground" aria-hidden />
+      </span>
+      <p className="text-sm font-medium text-foreground">
+        {t('search.noResults', { query })}
+      </p>
       <p className="text-xs">{t('search.hint')}</p>
     </div>
   )

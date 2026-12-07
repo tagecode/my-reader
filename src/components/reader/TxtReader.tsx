@@ -8,7 +8,6 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button } from '@/components/ui/button'
 import i18n from '@/lib/i18n'
 import { PageError, PageLoading } from '@/components/ui/page-state'
 import { useReadingProgress } from '@/hooks/useReadingProgress'
@@ -531,21 +530,30 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-background text-foreground">
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2">
-        <span className="text-xs text-muted-foreground">{t('common.encoding')}</span>
-        {TXT_ENCODINGS.map((enc) => (
-          <Button
-            key={enc}
-            data-testid={`txt-encoding-${enc}`}
-            size="sm"
-            variant={encoding === enc ? 'secondary' : 'outline'}
-            onClick={() => void reloadWithEncoding(enc)}
-          >
-            {enc}
-          </Button>
-        ))}
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border/50 bg-card/25 px-4 py-1.5">
+        <span className="text-[10px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
+          {t('common.encoding')}
+        </span>
+        <div className="flex items-center gap-0.5 rounded-lg bg-muted/50 p-0.5">
+          {TXT_ENCODINGS.map((enc) => (
+            <button
+              key={enc}
+              type="button"
+              data-testid={`txt-encoding-${enc}`}
+              aria-pressed={encoding === enc}
+              className={
+                encoding === enc
+                  ? 'rounded-md bg-card px-2.5 py-1 text-[11px] font-medium text-foreground shadow-xs'
+                  : 'rounded-md px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground'
+              }
+              onClick={() => void reloadWithEncoding(enc)}
+            >
+              {enc}
+            </button>
+          ))}
+        </div>
         {chunked && (
-          <span className="text-xs text-muted-foreground">
+          <span className="ml-auto text-[10.5px] text-muted-foreground">
             {t('reader.txtChunked', { size: formatBytes(totalBytes) })}
             {loadingEdge === 'next' && t('reader.txtLoadingNext')}
             {loadingEdge === 'prev' && t('reader.txtLoadingPrev')}
@@ -555,14 +563,14 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
       <div
         ref={scrollRef}
         data-testid="txt-scroll"
-        className="min-h-0 flex-1 overflow-y-auto bg-background px-6 py-8 text-foreground outline-none"
+        className="min-h-0 flex-1 overflow-y-auto bg-background px-6 py-10 text-foreground outline-none sm:px-10"
         tabIndex={0}
         title={t('reader.txtKeysHint')}
         onScroll={handleScroll}
       >
         <pre
           data-testid="txt-content"
-          className="mx-auto whitespace-pre-wrap font-serif leading-relaxed text-foreground wrap-break-word"
+          className="mx-auto whitespace-pre-wrap font-serif leading-[1.92] tracking-[0.006em] text-foreground wrap-break-word"
           style={{
             fontSize: `${fontSize}px`,
             maxWidth: `${readingWidth}px`,
