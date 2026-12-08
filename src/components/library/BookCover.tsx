@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { cn } from '@/lib/utils'
 import type { Book } from '@/types/electron'
 
 interface BookCoverProps {
@@ -39,12 +40,14 @@ export function BookCover({ book, className }: BookCoverProps) {
 
   return (
     <div
-      className={
-        className ??
-        'flex size-full items-center justify-center bg-muted text-muted-foreground'
-      }
+      className={cn(
+        'flex size-full items-center justify-center bg-gradient-to-br from-muted via-muted to-primary/5 text-muted-foreground',
+        className,
+      )}
     >
-      <span className="text-xs font-medium uppercase">{book.format}</span>
+      <span aria-hidden className="font-serif text-xl leading-none opacity-35">
+        {book.title.trim().charAt(0).toUpperCase() || book.format.toUpperCase()}
+      </span>
     </div>
   )
 }

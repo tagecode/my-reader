@@ -1,12 +1,18 @@
 import { BrowserWindow, dialog, ipcMain } from 'electron'
 import fs from 'node:fs/promises'
 import {
+  deleteTag,
   getBookById,
   listBooks,
   listRecentBooks,
+  listTags,
   removeBook,
+  renameTag,
   setBookFavorite,
+  setBookTags,
   updateBookCoverPath,
+  updateBookMetadata,
+  type BookMetadataInput,
 } from '../db/books'
 import {
   createBookmark,
@@ -21,7 +27,7 @@ import {
   resetSettings,
   setSetting,
 } from '../db/settings'
-import { importBooksFromPaths } from '../services/import'
+import { importBooksFromPaths, importFolderFromPath } from '../services/import'
 import { assertBookFileAccess } from '../services/book-access'
 import {
   detectTxtEncoding,
@@ -116,6 +122,77 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('books:importPaths', (_event, paths: string[]) =>
     importBooksFromPaths(paths),
   )
+
+  ipcMain.handle('books:importFolderDialog', async (_event, filterName?: unknown) => {
+    const name =
+      typeof filterName === 'string' && filterName.trim().length > 0
+        ? filterName
+        : 'Book folder'
+    const result = await dialog.showOpenDialog({
+      properties: ['openDirectory'],
+      filters: [{ name, extensions: SUPPORTED_EXTENSIONS }],
+    })
+    if (result.canceled || result.filePaths.length === 0) {
+      return { imported: [], errors: [] }
+    }
+    return importFolderFromPath(result.filePaths[0]!)
+  })
+
+  ipcMain.handle('books:importFolder', (_event, folderPath: string) =>
+    importFolderFromPath(folderPath),
+  )
+
+  ipcMain.handle('books:updateMetadata', (_event, id: string, input: BookMetadataInput) => {
+    try {
+      const book = updateBookMetadata(id, input)
+      return book
+        ? { ok: true as const, book }
+        : { ok: false as const, error: 'NOT_FOUND' as const }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      return {
+        ok: false as const,
+        error: message === 'INVALID_TITLE' ? ('INVALID' as const) : ('UNKNOWN' as const),
+      }
+    }
+  })
+
+  ipcMain.handle('books:listTags', () => listTags())
+
+  ipcMain.handle('books:setTags', (_event, id: string, names: string[]) => {
+    try {
+      return { ok: true as const, tags: setBookTags(id, names) }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      return {
+        ok: false as const,
+        error: message === 'BOOK_NOT_FOUND' ? ('NOT_FOUND' as const) : ('UNKNOWN' as const),
+      }
+    }
+  })
+
+  ipcMain.handle('tags:rename', (_event, id: string, name: string) => {
+    try {
+      const tag = renameTag(id, name)
+      return tag
+        ? { ok: true as const, tag }
+        : { ok: false as const, error: 'NOT_FOUND' as const }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err)
+      return {
+        ok: false as const,
+        error: message.includes('UNIQUE')
+          ? ('DUPLICATE' as const)
+          : message === 'INVALID_TAG'
+            ? ('INVALID' as const)
+            : ('UNKNOWN' as const),
+      }
+    }
+  })
+
+  ipcMain.handle('tags:delete', (_event, id: string) => ({
+    ok: deleteTag(id),
+  }))
 
   ipcMain.handle('books:readFile', async (_event, filePath: string) => {
     const buffer = await fs.readFile(assertBookFileAccess(filePath))

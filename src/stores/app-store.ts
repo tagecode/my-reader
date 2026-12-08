@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { changeAppLocale } from '@/lib/i18n/change-locale'
 import i18n from '@/lib/i18n'
-import type { Book } from '@/types/electron'
+import type { Book, TagWithCount } from '@/types/electron'
 import {
   buildListBooksQuery,
   parseLibraryFormatFilter,
@@ -36,7 +36,9 @@ interface AppState {
   librarySortOrder: LibrarySortOrder
   libraryFormatFilter: LibraryFormatFilter
   libraryStatusFilter: LibraryStatusFilter
+  libraryTagFilter: string
   books: Book[]
+  tags: TagWithCount[]
   recentBooks: Book[]
   currentBookId: string | null
   searchQuery: string
@@ -49,6 +51,7 @@ interface AppState {
   setLibrarySort: (sort: LibrarySortField) => Promise<void>
   setLibraryFormatFilter: (format: LibraryFormatFilter) => Promise<void>
   setLibraryStatusFilter: (status: LibraryStatusFilter) => Promise<void>
+  setLibraryTagFilter: (tagId: string) => Promise<void>
   setSearchQuery: (query: string) => void
   setCurrentBookId: (id: string | null) => void
   setLoading: (loading: boolean) => void
@@ -56,6 +59,7 @@ interface AppState {
   setError: (error: string | null) => void
   loadBooks: () => Promise<void>
   loadRecentBooks: () => Promise<void>
+  loadTags: () => Promise<void>
   refreshLibrary: () => Promise<void>
   toggleFavorite: (bookId: string, favorite: boolean) => Promise<void>
   clearRecentReading: (bookId: string) => Promise<void>
@@ -70,7 +74,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   librarySortOrder: 'desc',
   libraryFormatFilter: 'all',
   libraryStatusFilter: 'all',
+  libraryTagFilter: '',
   books: [],
+  tags: [],
   recentBooks: [],
   currentBookId: null,
   searchQuery: '',
@@ -105,6 +111,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   setLibraryStatusFilter: async (status) => {
     set({ libraryStatusFilter: status })
     await persistSetting('libraryStatusFilter', status)
+    await get().refreshLibrary()
+  },
+  setLibraryTagFilter: async (tagId) => {
+    set({ libraryTagFilter: tagId })
     await get().refreshLibrary()
   },
   setSearchQuery: (query) => set({ searchQuery: query }),
@@ -166,6 +176,16 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({ recentBooks })
     } catch {
       set({ recentBooks: [] })
+    }
+  },
+
+  loadTags: async () => {
+    if (!window.electronAPI) return
+    try {
+      const tags = (await window.electronAPI.listTags()) as TagWithCount[]
+      set({ tags })
+    } catch {
+      set({ tags: [] })
     }
   },
 

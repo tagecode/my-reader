@@ -14,7 +14,8 @@ export async function saveCover(
   ext = 'jpg',
 ): Promise<string> {
   const dir = await ensureCoversDir()
-  const coverPath = path.join(dir, `${bookId}.${ext}`)
+  // 文件名带时间戳，替换封面后渲染层能立即重新读取
+  const coverPath = path.join(dir, `${bookId}-${Date.now()}.${ext}`)
   await fs.writeFile(coverPath, data)
   return coverPath
 }

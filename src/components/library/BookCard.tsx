@@ -1,4 +1,10 @@
-import { BookOpenIcon, ListXIcon, StarIcon, Trash2Icon } from 'lucide-react'
+import {
+  BookOpenIcon,
+  ListXIcon,
+  PencilIcon,
+  StarIcon,
+  Trash2Icon,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { BookCover } from '@/components/library/BookCover'
 import { Button } from '@/components/ui/button'
@@ -12,6 +18,7 @@ interface BookCardProps {
   onOpen: (book: Book) => void
   onRemove?: (book: Book) => void
   onToggleFavorite?: (book: Book) => void
+  onEdit?: (book: Book) => void
   /** 仅从最近阅读列表移除，不删除书库记录 */
   onClearRecent?: (book: Book) => void
   /** 最近阅读区：样式与操作与书库略有区分 */
@@ -77,6 +84,28 @@ function BookCoverButton({
   )
 }
 
+function TagPills({ tags, max = 2 }: { tags: Book['tags']; max?: number }) {
+  if (!tags?.length) return null
+  const visible = tags.slice(0, max)
+  const rest = tags.length - visible.length
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      {visible.map((tag) => (
+        <span
+          key={tag.id}
+          className="max-w-[6.5rem] truncate rounded-full bg-primary/8 px-1.5 py-px text-[9px] font-medium text-primary/90"
+          title={tag.name}
+        >
+          {tag.name}
+        </span>
+      ))}
+      {rest > 0 && (
+        <span className="text-[9px] text-muted-foreground">+{rest}</span>
+      )}
+    </div>
+  )
+}
+
 function ProgressLine({ progress }: { progress: number }) {
   return (
     <div className="flex items-center gap-2">
@@ -99,6 +128,7 @@ export function BookCard({
   onOpen,
   onRemove,
   onToggleFavorite,
+  onEdit,
   onClearRecent,
   section = 'library',
 }: BookCardProps) {
@@ -262,7 +292,12 @@ export function BookCard({
               />
             )}
           </div>
-          <p className="truncate text-[11px] text-muted-foreground">{author}</p>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="max-w-[40%] truncate text-[11px] text-muted-foreground">
+              {author}
+            </p>
+            {!isRecent && <TagPills tags={book.tags} max={3} />}
+          </div>
           <div className="max-w-xs">
             <ProgressLine progress={progress} />
           </div>
@@ -279,6 +314,18 @@ export function BookCard({
           </Button>
           {favoriteButton}
           {clearRecentButton}
+          {onEdit && !isRecent && (
+            <Button
+              data-testid="book-edit"
+              size="icon"
+              variant="ghost"
+              className="size-8 rounded-lg text-muted-foreground"
+              aria-label={t('library.editBook')}
+              onClick={() => onEdit(book)}
+            >
+              <PencilIcon className="size-3.5" strokeWidth={1.8} />
+            </Button>
+          )}
           {onRemove && !isRecent && (
             <Button
               data-testid="book-remove"
@@ -317,14 +364,28 @@ export function BookCard({
         <span className="pointer-events-none absolute top-2.5 left-2.5 rounded-full border border-white/25 bg-black/45 px-2 py-0.5 text-[9px] font-medium tracking-wide text-white backdrop-blur-sm">
           {formatLabel}
         </span>
-        {isFavorite && (
-          <span
-            className="absolute top-2.5 right-2.5 grid size-6 place-items-center rounded-full border border-white/25 bg-black/35 text-white backdrop-blur-sm"
-            title={t('library.statusFavorite')}
-          >
-            <StarIcon className="size-3 fill-current" strokeWidth={1.8} />
-          </span>
-        )}
+        <div className="absolute top-2 right-2 flex items-center gap-1">
+          {onEdit && !isRecent && (
+            <Button
+              data-testid="book-edit"
+              size="icon"
+              variant="ghost"
+              className="size-6 rounded-md border border-white/25 bg-black/35 text-white backdrop-blur-sm hover:bg-black/50 hover:text-white"
+              aria-label={t('library.editBook')}
+              onClick={() => onEdit(book)}
+            >
+              <PencilIcon className="size-3" strokeWidth={1.8} />
+            </Button>
+          )}
+          {isFavorite && (
+            <span
+              className="grid size-6 place-items-center rounded-full border border-white/25 bg-black/35 text-white backdrop-blur-sm"
+              title={t('library.statusFavorite')}
+            >
+              <StarIcon className="size-3 fill-current" strokeWidth={1.8} />
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-1 flex-col gap-2 px-3.5 pt-3 pb-3.5">
@@ -336,6 +397,7 @@ export function BookCard({
             {book.title}
           </h3>
           <p className="truncate text-[11px] text-muted-foreground">{author}</p>
+          {!isRecent && <TagPills tags={book.tags} />}
         </div>
 
         <ProgressLine progress={progress} />

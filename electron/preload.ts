@@ -36,6 +36,20 @@ const api = {
     ipcRenderer.invoke('books:importDialog', filterName),
   importPaths: (paths: string[]) =>
     ipcRenderer.invoke('books:importPaths', paths),
+  importFolderDialog: (filterName?: string) =>
+    ipcRenderer.invoke('books:importFolderDialog', filterName),
+  importFolder: (folderPath: string) =>
+    ipcRenderer.invoke('books:importFolder', folderPath),
+  updateBookMetadata: (
+    bookId: string,
+    input: { title: string; author: string | null; description: string | null },
+  ) => ipcRenderer.invoke('books:updateMetadata', bookId, input),
+  listTags: () => ipcRenderer.invoke('books:listTags'),
+  setBookTags: (bookId: string, names: string[]) =>
+    ipcRenderer.invoke('books:setTags', bookId, names),
+  renameTag: (tagId: string, name: string) =>
+    ipcRenderer.invoke('tags:rename', tagId, name),
+  deleteTag: (tagId: string) => ipcRenderer.invoke('tags:delete', tagId),
   readFileBase64: (filePath: string) =>
     ipcRenderer.invoke('books:readFile', filePath) as Promise<string>,
   readPdfBuffer: (filePath: string) =>

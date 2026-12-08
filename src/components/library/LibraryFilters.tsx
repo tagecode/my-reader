@@ -2,6 +2,7 @@ import {
   ArrowUpDownIcon,
   CircleDotIcon,
   FileTextIcon,
+  TagIcon,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Select } from '@/components/ui/select'
@@ -11,16 +12,23 @@ import type {
   LibrarySortField,
   LibraryStatusFilter,
 } from '@/types/library'
+import type { TagWithCount } from '@/types/electron'
 
-export function LibraryFilters() {
+interface LibraryFiltersProps {
+  tags: TagWithCount[]
+}
+
+export function LibraryFilters({ tags }: LibraryFiltersProps) {
   const { t } = useTranslation()
   const librarySort = useAppStore((s) => s.librarySort)
   const libraryFormatFilter = useAppStore((s) => s.libraryFormatFilter)
   const libraryStatusFilter = useAppStore((s) => s.libraryStatusFilter)
+  const libraryTagFilter = useAppStore((s) => s.libraryTagFilter)
   const importing = useAppStore((s) => s.importing)
   const setLibrarySort = useAppStore((s) => s.setLibrarySort)
   const setLibraryFormatFilter = useAppStore((s) => s.setLibraryFormatFilter)
   const setLibraryStatusFilter = useAppStore((s) => s.setLibraryStatusFilter)
+  const setLibraryTagFilter = useAppStore((s) => s.setLibraryTagFilter)
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -74,6 +82,24 @@ export function LibraryFilters() {
           { value: 'favorite', label: t('library.statusFavorite') },
         ]}
       />
+
+      {tags.length > 0 && (
+        <Select
+          testId="library-tag"
+          ariaLabel={t('library.tagFilterLabel')}
+          icon={TagIcon}
+          value={libraryTagFilter}
+          disabled={importing}
+          onValueChange={(value) => void setLibraryTagFilter(value)}
+          options={[
+            { value: '', label: t('library.tagAll') },
+            ...tags.map((tag) => ({
+              value: tag.id,
+              label: `${tag.name} (${tag.count})`,
+            })),
+          ]}
+        />
+      )}
     </div>
   )
 }

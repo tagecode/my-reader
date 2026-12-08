@@ -1,18 +1,22 @@
 import {
+  FolderOpenIcon,
   FolderUpIcon,
   Grid2X2Icon,
   ListIcon,
   PlusIcon,
   SearchIcon,
   SparklesIcon,
+  TagIcon,
   XIcon,
 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BookCard } from '@/components/library/BookCard'
+import { EditBookDialog } from '@/components/library/EditBookDialog'
 import { EmptyLibrary } from '@/components/library/EmptyLibrary'
 import { LibraryFilters } from '@/components/library/LibraryFilters'
 import { RecentReadingSection } from '@/components/library/RecentReadingSection'
+import { TagManagerDialog } from '@/components/library/TagManagerDialog'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -28,6 +32,7 @@ import { StatusMessage } from '@/components/ui/status-message'
 import {
   formatImportFeedback,
   importBookPaths,
+  importFolderFromDialog,
   importFromDialog,
 } from '@/lib/importBooks'
 import { generateMissingPdfCovers } from '@/lib/generatePdfCovers'
@@ -88,6 +93,7 @@ export function LibraryPage() {
   const libraryView = useAppStore((s) => s.libraryView)
   const libraryFormatFilter = useAppStore((s) => s.libraryFormatFilter)
   const libraryStatusFilter = useAppStore((s) => s.libraryStatusFilter)
+  const libraryTagFilter = useAppStore((s) => s.libraryTagFilter)
   const setSearchQuery = useAppStore((s) => s.setSearchQuery)
   const setLibraryView = useAppStore((s) => s.setLibraryView)
   const refreshLibrary = useAppStore((s) => s.refreshLibrary)
@@ -97,9 +103,13 @@ export function LibraryPage() {
   const setCurrentBookId = useAppStore((s) => s.setCurrentBookId)
   const toggleFavorite = useAppStore((s) => s.toggleFavorite)
   const clearRecentReading = useAppStore((s) => s.clearRecentReading)
+  const tags = useAppStore((s) => s.tags)
+  const loadTags = useAppStore((s) => s.loadTags)
 
   const [dragActive, setDragActive] = useState(false)
   const [removeTarget, setRemoveTarget] = useState<Book | null>(null)
+  const [editTarget, setEditTarget] = useState<Book | null>(null)
+  const [tagManagerOpen, setTagManagerOpen] = useState(false)
   const [importFeedback, setImportFeedback] = useState<ImportFeedback | null>(
     null,
   )
@@ -108,6 +118,7 @@ export function LibraryPage() {
     searchQuery,
     libraryFormatFilter,
     libraryStatusFilter,
+    libraryTagFilter,
   })
   const readingCount = books.filter((book) => {
     const progress = book.progress_percent ?? 0
@@ -116,7 +127,8 @@ export function LibraryPage() {
 
   useEffect(() => {
     void refreshLibrary()
-  }, [refreshLibrary])
+    void loadTags()
+  }, [refreshLibrary, loadTags])
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -133,16 +145,32 @@ export function LibraryPage() {
         const feedback = await runner()
         if (feedback) setImportFeedback(feedback)
         await refreshLibrary()
+        await loadTags()
+      } catch (err) {
+        setImportFeedback({
+          variant: 'error',
+          title: t('import.failedTitle'),
+          message: err instanceof Error ? err.message : t('common.unknownError'),
+          details: [],
+        })
       } finally {
         setImporting(false)
       }
     },
-    [refreshLibrary, setImporting],
+    [loadTags, refreshLibrary, setImporting, t],
   )
 
   const handleImport = useCallback(async () => {
     await runImport(async () => {
       const result = await importFromDialog()
+      if (!result) return null
+      return formatImportFeedback(result)
+    })
+  }, [runImport])
+
+  const handleImportFolder = useCallback(async () => {
+    await runImport(async () => {
+      const result = await importFolderFromDialog()
       if (!result) return null
       return formatImportFeedback(result)
     })
@@ -176,6 +204,18 @@ export function LibraryPage() {
     void toggleFavorite(book.id, (book.is_favorite ?? 0) !== 1)
   }
 
+  const handleLibraryChanged = useCallback(async () => {
+    await refreshLibrary()
+    await loadTags()
+    const state = useAppStore.getState()
+    if (
+      state.libraryTagFilter &&
+      !state.tags.some((tag) => tag.id === state.libraryTagFilter)
+    ) {
+      await state.setLibraryTagFilter('')
+    }
+  }, [loadTags, refreshLibrary])
+
   const handleClearRecent = (book: Book) => {
     void clearRecentReading(book.id)
   }
@@ -188,7 +228,9 @@ export function LibraryPage() {
   }
 
   const hasActiveFilters =
-    libraryFormatFilter !== 'all' || libraryStatusFilter !== 'all'
+    libraryFormatFilter !== 'all' ||
+    libraryStatusFilter !== 'all' ||
+    !!libraryTagFilter
   const showEmptyLibrary =
     !loading &&
     !importing &&
@@ -237,16 +279,31 @@ export function LibraryPage() {
                   : t('library.pageSubtitleEmpty')}
               </p>
             </div>
-            <Button
-              data-testid="import-button"
-              size="lg"
-              className="h-10 rounded-xl px-4 shadow-sm"
-              onClick={() => void handleImport()}
-              disabled={importing}
-            >
-              <PlusIcon className="size-4" strokeWidth={2} />
-              {importing ? t('common.importing') : t('common.import')}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                data-testid="import-folder-button"
+                size="lg"
+                variant="outline"
+                className="h-10 rounded-xl px-3.5"
+                onClick={() => void handleImportFolder()}
+                disabled={importing}
+              >
+                <FolderOpenIcon className="size-4" strokeWidth={1.8} />
+                <span className="hidden sm:inline">
+                  {t('library.importFolder')}
+                </span>
+              </Button>
+              <Button
+                data-testid="import-button"
+                size="lg"
+                className="h-10 rounded-xl px-4 shadow-sm"
+                onClick={() => void handleImport()}
+                disabled={importing}
+              >
+                <PlusIcon className="size-4" strokeWidth={2} />
+                {importing ? t('common.importing') : t('common.import')}
+              </Button>
+            </div>
           </header>
 
           <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/60 bg-card/70 p-2 shadow-xs backdrop-blur-sm">
@@ -312,7 +369,18 @@ export function LibraryPage() {
               </button>
             </div>
 
-            <LibraryFilters />
+            <LibraryFilters tags={tags} />
+            <Button
+              data-testid="tag-manage-button"
+              size="sm"
+              variant="ghost"
+              className="h-9 gap-1.5 rounded-lg px-2.5 text-[11px] text-muted-foreground hover:text-foreground"
+              aria-label={t('library.manageTags')}
+              onClick={() => setTagManagerOpen(true)}
+            >
+              <TagIcon className="size-3.5" strokeWidth={1.8} />
+              <span className="hidden xl:inline">{t('library.manageTags')}</span>
+            </Button>
           </div>
 
           {importing && (
@@ -413,6 +481,7 @@ export function LibraryPage() {
                         onOpen={handleOpen}
                         onRemove={setRemoveTarget}
                         onToggleFavorite={handleToggleFavorite}
+                        onEdit={setEditTarget}
                       />
                     ))}
                   </div>
@@ -459,6 +528,21 @@ export function LibraryPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <EditBookDialog
+        key={editTarget?.id ?? 'closed'}
+        book={editTarget}
+        allTags={tags}
+        onOpenChange={(open) => !open && setEditTarget(null)}
+        onSaved={handleLibraryChanged}
+      />
+
+      <TagManagerDialog
+        open={tagManagerOpen}
+        tags={tags}
+        onOpenChange={setTagManagerOpen}
+        onChanged={handleLibraryChanged}
+      />
     </div>
   )
 }

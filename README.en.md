@@ -17,6 +17,7 @@ A cross-platform, **local-first** desktop e-book reader. Supports EPUB, TXT, and
 - **Multi-format reading** — EPUB (TOC, bookmarks), PDF (page jump), TXT (chunked loading)
 - **In-book search** — Full-text search in EPUB / PDF / TXT with `Ctrl/⌘ + F`, contextual results and jump-to-match highlighting
 - **Local library** — Import, search, cover thumbnails; recent reads; filters and sorting; **list or grid layout**, configurable in Settings (list is default)
+- **Organize & tag** — Edit title, author, description and cover; import whole folders recursively; add tags and filter the shelf by tag, with rename/delete management
 - **Reading progress** — Auto-saved; resume where you left off after reopening the app
 - **Reader settings** — Day/night theme, font size, reading width, font family
 - **Chinese text encodings** — Auto-detect UTF-8, GBK, Big5, GB18030, and other common encodings for TXT

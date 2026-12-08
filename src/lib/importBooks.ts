@@ -10,6 +10,7 @@ import type { StatusVariant } from '@/components/ui/status-message'
 const IMPORT_ERROR_KEYS: Record<ImportErrorCode, string> = {
   UNSUPPORTED_FORMAT: 'import.errors.unsupportedFormat',
   NOT_A_FILE: 'import.errors.notAFile',
+  NOT_A_DIRECTORY: 'import.errors.notADirectory',
   DUPLICATE: 'import.errors.duplicate',
   UNKNOWN: 'import.errors.unknown',
 }
@@ -100,6 +101,32 @@ export async function importFromDialog(): Promise<ImportBooksResult | null> {
   if (!window.electronAPI) return null
   const result = (await window.electronAPI.importDialog(
     i18n.t('import.dialogFilter'),
+  )) as ImportBooksResult
+  if (result.imported.length > 0) {
+    await generatePdfCoversForBooks(result.imported)
+  }
+  return result
+}
+
+export async function importFolderFromDialog(): Promise<ImportBooksResult | null> {
+  if (!window.electronAPI) return null
+  const result = (await window.electronAPI.importFolderDialog(
+    i18n.t('library.importFolderDialogFilter'),
+  )) as ImportBooksResult
+  if (result.imported.length > 0) {
+    await generatePdfCoversForBooks(result.imported)
+  }
+  return result
+}
+
+export async function importFolderPath(
+  folderPath: string,
+): Promise<ImportBooksResult> {
+  if (!window.electronAPI) {
+    return { imported: [], errors: [{ path: folderPath, code: 'UNKNOWN' }] }
+  }
+  const result = (await window.electronAPI.importFolder(
+    folderPath,
   )) as ImportBooksResult
   if (result.imported.length > 0) {
     await generatePdfCoversForBooks(result.imported)

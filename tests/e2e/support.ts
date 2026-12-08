@@ -15,8 +15,16 @@ export interface E2EBook {
   format: 'epub' | 'txt' | 'pdf'
   file_path: string
   file_size: number
+  description?: string | null
+  tags?: { id: string; name: string }[]
   is_favorite?: number
   progress_percent?: number
+}
+
+export interface E2ETag {
+  id: string
+  name: string
+  count: number
 }
 
 export interface E2EProgress {
@@ -40,6 +48,37 @@ export interface E2EBookmark {
 
 export interface E2EBridge {
   importPaths(paths: string[]): Promise<ImportResult>
+  importFolder(folderPath: string): Promise<ImportResult>
+  updateBookMetadata(
+    bookId: string,
+    input: {
+      title: string
+      author: string | null
+      description: string | null
+    },
+  ): Promise<
+    | { ok: true; book: E2EBook }
+    | { ok: false; error: 'NOT_FOUND' | 'INVALID' | 'UNKNOWN' }
+  >
+  listTags(): Promise<E2ETag[]>
+  setBookTags(
+    bookId: string,
+    names: string[],
+  ): Promise<
+    | { ok: true; tags: { id: string; name: string }[] }
+    | { ok: false; error: 'NOT_FOUND' | 'UNKNOWN' }
+  >
+  renameTag(
+    tagId: string,
+    name: string,
+  ): Promise<
+    | { ok: true; tag: { id: string; name: string } }
+    | {
+        ok: false
+        error: 'NOT_FOUND' | 'DUPLICATE' | 'INVALID' | 'UNKNOWN'
+      }
+  >
+  deleteTag(tagId: string): Promise<{ ok: boolean }>
   readFileBase64(filePath: string): Promise<string>
   getProgress(bookId: string): Promise<E2EProgress | null>
   saveProgress(

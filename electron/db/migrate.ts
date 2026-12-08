@@ -47,9 +47,31 @@ function migrateToV3(db: Database.Database): void {
   )
 }
 
+function migrateToV4(db: Database.Database): void {
+  if (!columnExists(db, 'books', 'description')) {
+    db.exec(`ALTER TABLE books ADD COLUMN description TEXT`)
+  }
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS tags (
+      id TEXT PRIMARY KEY NOT NULL,
+      name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      created_at INTEGER NOT NULL
+    )`)
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS book_tags (
+      book_id TEXT NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+      tag_id TEXT NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+      PRIMARY KEY (book_id, tag_id)
+    )`)
+  db.exec(
+    `CREATE INDEX IF NOT EXISTS idx_book_tags_tag ON book_tags(tag_id)`,
+  )
+}
+
 const STEPS: Record<number, (db: Database.Database) => void> = {
   2: migrateToV2,
   3: migrateToV3,
+  4: migrateToV4,
 }
 
 export function applyPendingMigrations(

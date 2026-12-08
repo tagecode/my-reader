@@ -20,6 +20,7 @@ export interface ListBooksQuery {
   sortOrder?: LibrarySortOrder
   format?: LibraryFormatFilter
   status?: LibraryStatusFilter
+  tag?: string
 }
 
 export function parseLibrarySort(value: string | undefined | null): LibrarySortField {
@@ -71,6 +72,7 @@ export function buildListBooksQuery(state: {
   librarySortOrder: LibrarySortOrder
   libraryFormatFilter: LibraryFormatFilter
   libraryStatusFilter: LibraryStatusFilter
+  libraryTagFilter: string
 }): ListBooksQuery {
   return {
     search: state.searchQuery.trim() || undefined,
@@ -78,6 +80,7 @@ export function buildListBooksQuery(state: {
     sortOrder: state.librarySortOrder,
     format: state.libraryFormatFilter,
     status: state.libraryStatusFilter,
+    tag: state.libraryTagFilter || undefined,
   }
 }
 
@@ -85,10 +88,12 @@ export function isDefaultLibraryFilters(state: {
   searchQuery: string
   libraryFormatFilter: LibraryFormatFilter
   libraryStatusFilter: LibraryStatusFilter
+  libraryTagFilter: string
 }): boolean {
   return (
     !state.searchQuery.trim() &&
     state.libraryFormatFilter === 'all' &&
-    state.libraryStatusFilter === 'all'
+    state.libraryStatusFilter === 'all' &&
+    !state.libraryTagFilter
   )
 }

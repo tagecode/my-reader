@@ -15,10 +15,21 @@ export type {
   ListBooksQuery,
 } from './library'
 
+export interface Tag {
+  id: string
+  name: string
+}
+
+export interface TagWithCount extends Tag {
+  count: number
+}
+
 export interface Book {
   id: string
   title: string
   author: string | null
+  description: string | null
+  tags: Tag[]
   format: 'epub' | 'txt' | 'pdf'
   file_path: string
   file_size: number
@@ -52,6 +63,18 @@ export interface ImportBooksResult {
   imported: string[]
   errors: ImportBookError[]
 }
+
+export type MetadataUpdateResult =
+  | { ok: true; book: Book }
+  | { ok: false; error: 'NOT_FOUND' | 'INVALID' | 'UNKNOWN' }
+
+export type TagUpdateResult =
+  | { ok: true; tags: Tag[] }
+  | { ok: false; error: 'NOT_FOUND' | 'UNKNOWN' }
+
+export type TagMutationResult =
+  | { ok: true; tag: Tag }
+  | { ok: false; error: 'NOT_FOUND' | 'DUPLICATE' | 'INVALID' | 'UNKNOWN' }
 
 declare global {
   interface Window {
