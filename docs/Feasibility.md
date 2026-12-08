@@ -610,7 +610,7 @@ SELECT * FROM books_fts WHERE books_fts MATCH '段誉';
 | **EPUB 复杂排版渲染问题** | 中 | 高 | 沙箱 iframe + 测试覆盖 |
 | **MOBI 兼容性差** | 中 | 中 | foliate-js + Calibre 兜底 |
 | **Electron 体积过大** | 高 | 中 | 优化打包 + 接受现实 |
-| **macOS 公证** | 中 | 中 | 提前申请 Apple Developer |
+| **macOS 公证** | 中 | 中 | 开源项目不申请证书、不做公证；README / Release 说明手动放行方式 |
 | **不同 OS 行为差异** | 中 | 低 | CI 跨平台测试 |
 | **开源贡献者少** | 中 | 中 | 写好文档、清晰架构 |
 
