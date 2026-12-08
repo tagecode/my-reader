@@ -157,8 +157,8 @@ my-reader/
 3. 创建与版本号一致的 git tag 并推送：
 
 ```bash
-git tag v0.4.0
-git push origin v0.4.0
+git tag v0.5.0
+git push origin v0.5.0
 ```
 
 推送 `v*` tag 后将触发 [Release workflow](.github/workflows/release.yml)，自动在 macOS / Windows / Linux 上构建并发布到 GitHub Releases。

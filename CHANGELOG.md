@@ -2,7 +2,7 @@
 
 本文件记录各版本的 notable 变更。版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## [0.5.0] - 2026-12-09
 
 书内搜索与书库整理：阅读器内检索，以及元数据编辑、文件夹导入和标签。
 
@@ -52,6 +52,7 @@
 - **PDF 跳页与缩放重渲染并发** —— 缩放后立即跳页不再回退到页间；页码改为按页面实际位置判断
 - **缺失文件导入错误码** —— `ENOENT` / `EACCES` / `EISDIR` 统一映射为 `NOT_A_FILE`
 
+[0.5.0]: https://github.com/tagecode/my-reader/releases/tag/v0.5.0
 [0.4.0]: https://github.com/tagecode/my-reader/releases/tag/v0.4.0
 
 ## [0.3.0] - 2026-12-06

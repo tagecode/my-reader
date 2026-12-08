@@ -132,15 +132,16 @@ jobs:
             artifacts/**/*.blockmap
           generate_release_notes: true
           body: |
-            界面大版本。完整变更见 [CHANGELOG.md](https://github.com/tagecode/my-reader/blob/main/CHANGELOG.md#040---2026-12-07)。
+            书内搜索与书库整理。完整变更见 [CHANGELOG.md](https://github.com/tagecode/my-reader/blob/main/CHANGELOG.md#050---2026-12-09)。
 
             ## 亮点
 
-            - 桌面 UI 全面重绘：无边框窗口、统一标题栏与侧边导航，书库 / 阅读器 / 设置页全部换新
-            - 保留奶油纸张与陶土红主色，内置中文无衬线 / 衬线字体，三平台排版一致
-            - 跨平台控件统一：自绘筛选下拉菜单与阅读滑杆，移除原生 `select` / `range` 外观差异
-            - 阅读器抽屉、主题预览、字号与宽度实时预览，明暗主题完整适配
-            - 修复 macOS 通过命令行文件参数启动时不打开书籍的问题
+            - 书内搜索：EPUB / PDF / TXT 全文检索，`Ctrl/⌘ + F` 打开，结果显示上下文并支持跳转高亮
+            - 全文搜索侧栏改为停靠式，边看结果边阅读；修复 EPUB iframe 内容透过侧栏绘制的问题
+            - 元数据编辑：修改书名、作者、简介、标签与封面，简介同步纳入书库搜索
+            - 文件夹导入：选择整个文件夹递归导入 EPUB / TXT / PDF，自动跳过隐藏文件并逐条报告错误
+            - 标签：为书籍添加标签、按标签筛选，支持重命名与删除
+            - 修复重新打开 PDF 时可能停在上一页的问题
 
             ## 安装说明
 

@@ -154,8 +154,8 @@ my-reader/
 3. Create and push a matching git tag:
 
 ```bash
-git tag v0.4.0
-git push origin v0.4.0
+git tag v0.5.0
+git push origin v0.5.0
 ```
 
 Pushing a `v*` tag triggers the [Release workflow](.github/workflows/release.yml), which builds for macOS, Windows, and Linux and publishes to GitHub Releases.
