@@ -24,15 +24,36 @@ import { useReadingProgress } from '@/hooks/useReadingProgress'
 import { getPdfjsDocumentOptions } from '@/lib/pdfjsConfig'
 import { ensurePdfjsChineseFonts } from '@/lib/pdfjsFonts'
 import type { Book } from '@/types/electron'
-import type { BookmarkPosition, ReaderNavigationHandle } from '@/types/reader-navigation'
+import type {
+  BookmarkPosition,
+  ReaderNavigationHandle,
+  ReaderSearchHit,
+  ReaderSearchOptions,
+} from '@/types/reader-navigation'
 
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function excerptAt(text: string, index: number, length: number): string {
+  const before = text.slice(Math.max(0, index - 56), index)
+  const after = text.slice(index + length, index + length + 120)
+  return `${index > 56 ? '…' : ''}${before}${text.slice(
+    index,
+    index + length,
+  )}${after}${index + length + 120 < text.length ? '…' : ''}`
+    .replace(/\s+/g, ' ')
+    .trim()
+}
 
 interface PdfReaderProps {
   book: Book
   onProgress: (percent: number) => void
   onLocationLabel: (label: string) => void
   onBack?: () => void
+  onReady?: () => void
 }
 
 export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
@@ -42,6 +63,7 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
       onProgress,
       onLocationLabel,
       onBack,
+      onReady,
     },
     ref,
   ) {
@@ -61,6 +83,7 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
   const pageInputRef = useRef<HTMLInputElement>(null)
   const jumpSeqRef = useRef(0)
   const pendingJumpPageRef = useRef<number | null>(null)
+  const pdfTextCacheRef = useRef<Map<number, string>>(new Map())
 
   const [numPages, setNumPages] = useState(0)
   const [scale, setScale] = useState(1.2)
@@ -70,6 +93,39 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
   const [rerendering, setRerendering] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { loadProgress, saveProgress } = useReadingProgress(book.id)
+
+  const getPageText = useCallback(async (pageNum: number): Promise<string> => {
+    const cached = pdfTextCacheRef.current.get(pageNum)
+    if (cached !== undefined) return cached
+
+    const pdf = pdfRef.current
+    if (!pdf) return ''
+    try {
+      const page = await pdf.getPage(pageNum)
+      const content = await page.getTextContent()
+      let text = ''
+      for (const item of content.items) {
+        if (!('str' in item)) continue
+        text += item.str
+        text += item.hasEOL ? '\n' : ' '
+      }
+      const normalized = text
+        .replace(
+          /([\u3400-\u9fff\u3040-\u30ff\uf900-\ufaff])\s+(?=[\u3400-\u9fff\u3040-\u30ff\uf900-\ufaff])/g,
+          '$1',
+        )
+        .replace(/[ \t]+/g, ' ')
+        .trim()
+      pdfTextCacheRef.current.set(pageNum, normalized)
+      return normalized
+    } catch {
+      return ''
+    }
+  }, [])
+
+  useEffect(() => {
+    if (docReady) onReady?.()
+  }, [docReady, onReady])
 
   useEffect(() => {
     scaleRef.current = scale
@@ -301,6 +357,7 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
       setDocLoading(true)
       setDocReady(false)
       setError(null)
+      pdfTextCacheRef.current.clear()
       try {
         if (!window.electronAPI?.toFileUrl) {
           throw new Error(i18n.t('reader.pdfReadFailed'))
@@ -413,7 +470,9 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           const scrollTop = restoreScrollRef.current
-          if (typeof scrollTop === 'number') {
+          // 从第 1 页之外恢复时，scrollTop 为 0 通常意味着上次跳页后尚未
+          // 记录滚动位置；此时应以页码为准，避免重新打开后停在上一页。
+          if (typeof scrollTop === 'number' && (scrollTop > 0 || start <= 1)) {
             container.scrollTop = scrollTop
           } else if (start > 1) {
             container
@@ -555,6 +614,59 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
           }),
         }
       },
+      search: async (query: string, options: ReaderSearchOptions) => {
+        const pdf = pdfRef.current
+        const normalized = query.trim()
+        if (!pdf || !normalized) {
+          if (!pdf) throw new Error(t('reader.searchNotReady'))
+          return
+        }
+
+        const matcher = new RegExp(escapeRegExp(normalized), 'gi')
+        const limit = 200
+        let count = 0
+
+        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum += 1) {
+          if (options.signal.aborted || count >= limit) return
+          const text = await getPageText(pageNum)
+          if (!text) continue
+
+          matcher.lastIndex = 0
+          const batch: ReaderSearchHit[] = []
+          const remaining = limit - count
+          let match: RegExpExecArray | null
+          while (batch.length < remaining) {
+            match = matcher.exec(text)
+            if (!match) break
+            if (match[0].length === 0) {
+              matcher.lastIndex += 1
+              continue
+            }
+            batch.push({
+              id: `${pageNum}:${match.index}:${match[0]}`,
+              label: t('reader.searchPage', { page: pageNum }),
+              excerpt: excerptAt(text, match.index, match[0].length),
+              position: { format: 'pdf', page: pageNum, scrollTop: 0 },
+            })
+          }
+
+          if (batch.length > 0) {
+            count += batch.length
+            options.onHits(batch)
+          }
+
+          // 让出主线程，避免大 PDF 扫描时界面完全卡住
+          if (pageNum % 12 === 0) {
+            await new Promise((resolve) => setTimeout(resolve, 0))
+          }
+        }
+      },
+      goToSearchHit: async (hit: ReaderSearchHit) => {
+        if (typeof hit.position.page === 'number') {
+          await goToPage(hit.position.page)
+        }
+      },
+      clearSearch: () => {},
       goToBookmark: async (position: BookmarkPosition) => {
         if (
           typeof position.scale === 'number' &&
@@ -577,7 +689,14 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
         }
       },
     }),
-    [getCurrentPage, goToPage, numPages, t, updateProgressFromScroll],
+    [
+      getCurrentPage,
+      getPageText,
+      goToPage,
+      numPages,
+      t,
+      updateProgressFromScroll,
+    ],
   )
 
   useEffect(() => {

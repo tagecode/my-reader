@@ -99,6 +99,16 @@ const api = {
       encoding: string
       truncated: boolean
     }>,
+  searchTxt: (
+    filePath: string,
+    encoding: string,
+    query: string,
+    limit?: number,
+  ) =>
+    ipcRenderer.invoke('txt:search', filePath, encoding, query, limit) as Promise<{
+      hits: { byteOffset: number; line: number; excerpt: string }[]
+      truncated: boolean
+    }>,
   getUpdateStatus: () =>
     ipcRenderer.invoke('updater:getStatus') as Promise<UpdateStatus>,
   checkForUpdates: () =>

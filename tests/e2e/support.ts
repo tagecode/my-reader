@@ -135,10 +135,11 @@ export async function launchApp(
     env: testEnv(dataDir, extraEnv),
   })
   const page = await app.firstWindow()
-  await page.locator('[data-testid="library-page"]').waitFor({
-    state: 'visible',
-    timeout: 30_000,
-  })
+  // 通过 argv 打开书籍时应用会直接进入阅读器，书库页可能只闪现一瞬。
+  await page
+    .locator('[data-testid="library-page"], [data-testid="reader-back"]')
+    .first()
+    .waitFor({ state: 'visible', timeout: 30_000 })
   return { app, page }
 }
 

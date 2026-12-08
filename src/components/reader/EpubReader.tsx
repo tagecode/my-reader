@@ -15,6 +15,8 @@ import type { Book } from '@/types/electron'
 import type {
   BookmarkPosition,
   ReaderNavigationHandle,
+  ReaderSearchHit,
+  ReaderSearchOptions,
   TocItem,
 } from '@/types/reader-navigation'
 
@@ -26,6 +28,9 @@ const EPUB_SLOW_HINT_MS = 4000
 
 interface FoliateRenderer {
   setStyles?: (styles: string) => void
+  getContents?: () => Array<{
+    overlayer?: { element?: SVGElement }
+  }>
 }
 
 interface FoliateViewElement extends HTMLElement {
@@ -36,7 +41,41 @@ interface FoliateViewElement extends HTMLElement {
   prev: (distance?: number) => Promise<void>
   book?: { toc?: TocItem[]; metadata?: { title?: string } }
   renderer?: FoliateRenderer
+  search?: (opts: { query: string }) => AsyncGenerator<
+    | { progress?: number }
+    | {
+        index?: number
+        label?: string
+        subitems?: {
+          cfi: string
+          excerpt: string | { pre: string; match: string; post: string }
+        }[]
+      }
+    | 'done'
+  >
+  clearSearch?: () => void
   addEventListener: HTMLElement['addEventListener']
+}
+
+const SEARCH_OVERLAY_STYLE = `
+  g[stroke='red'] rect {
+    fill: color-mix(in oklab, var(--color-primary) 8%, transparent);
+    stroke: var(--color-primary);
+    stroke-width: 1.25px;
+  }
+`
+
+/** foliate 把搜索高亮画在 closed shadow root 里，只能把样式注入它的 SVG。 */
+function styleSearchOverlay(view: FoliateViewElement | null) {
+  const contents = view?.renderer?.getContents?.() ?? []
+  for (const content of contents) {
+    const svg = content.overlayer?.element
+    if (!svg || svg.querySelector('style[data-reader-search]')) continue
+    const style = document.createElementNS('http://www.w3.org/2000/svg', 'style')
+    style.setAttribute('data-reader-search', '')
+    style.textContent = SEARCH_OVERLAY_STYLE
+    svg.append(style)
+  }
 }
 
 function applyEpubTheme(view: FoliateViewElement | null, theme?: ReaderTheme) {
@@ -55,6 +94,7 @@ interface EpubReaderProps {
   onLocationLabel: (label: string) => void
   onTocReady?: (toc: TocItem[]) => void
   onOpenError?: (message: string) => void
+  onReady?: () => void
 }
 
 export const EpubReader = forwardRef<ReaderNavigationHandle, EpubReaderProps>(
@@ -68,6 +108,7 @@ export const EpubReader = forwardRef<ReaderNavigationHandle, EpubReaderProps>(
       onLocationLabel,
       onTocReady,
       onOpenError,
+      onReady,
     },
     ref,
   ) {
@@ -88,11 +129,13 @@ export const EpubReader = forwardRef<ReaderNavigationHandle, EpubReaderProps>(
     const onLocationLabelRef = useRef(onLocationLabel)
     const onTocReadyRef = useRef(onTocReady)
     const onOpenErrorRef = useRef(onOpenError)
+    const onReadyRef = useRef(onReady)
 
     onProgressRef.current = onProgress
     onLocationLabelRef.current = onLocationLabel
     onTocReadyRef.current = onTocReady
     onOpenErrorRef.current = onOpenError
+    onReadyRef.current = onReady
 
     const { loadProgress, saveProgress } = useReadingProgress(book.id)
     const saveProgressRef = useRef(saveProgress)
@@ -140,8 +183,67 @@ export const EpubReader = forwardRef<ReaderNavigationHandle, EpubReaderProps>(
             await view.goTo({ fraction: position.fraction })
           } else if (position.href) await view.goTo(position.href)
         },
+        search: async (query: string, options: ReaderSearchOptions) => {
+          const view = viewRef.current
+          if (!view?.search) {
+            throw new Error(i18n.t('reader.searchNotReady'))
+          }
+
+          const normalized = query.trim()
+          if (!normalized) return
+
+          view.clearSearch?.()
+          const hits: ReaderSearchHit[] = []
+          const limit = 200
+
+          for await (const item of view.search({ query: normalized })) {
+            if (options.signal.aborted) return
+            if (item === 'done' || !('subitems' in item) || !item.subitems) {
+              continue
+            }
+
+            const batch: ReaderSearchHit[] = []
+            for (const subitem of item.subitems) {
+              const excerpt =
+                typeof subitem.excerpt === 'string'
+                  ? subitem.excerpt
+                  : `${subitem.excerpt.pre}${subitem.excerpt.match}${subitem.excerpt.post}`
+              batch.push({
+                id: subitem.cfi,
+                label: item.label || book.title,
+                excerpt: excerpt.replace(/\s+/g, ' ').trim(),
+                position: {
+                  format: 'epub',
+                  cfi: subitem.cfi,
+                  label: item.label,
+                },
+              })
+            }
+
+            if (batch.length > 0) {
+              const remaining = limit - hits.length
+              const accepted = batch.slice(0, remaining)
+              hits.push(...accepted)
+              styleSearchOverlay(view)
+              options.onHits(accepted)
+            }
+            if (hits.length >= limit) break
+          }
+        },
+        goToSearchHit: async (hit: ReaderSearchHit) => {
+          const view = viewRef.current
+          if (!view) return
+          if (hit.position.cfi) await view.goTo(hit.position.cfi)
+          else if (typeof hit.position.fraction === 'number') {
+            await view.goTo({ fraction: hit.position.fraction })
+          }
+          styleSearchOverlay(view)
+        },
+        clearSearch: () => {
+          viewRef.current?.clearSearch?.()
+        },
       }),
-      [viewReady],
+      [book.title, viewReady],
     )
 
     useEffect(() => {
@@ -228,6 +330,7 @@ export const EpubReader = forwardRef<ReaderNavigationHandle, EpubReaderProps>(
 
           setViewReady(true)
           setLoading(false)
+          onReadyRef.current?.()
         } catch (err) {
           if (cancelled) return
           setLoading(false)
@@ -239,6 +342,7 @@ export const EpubReader = forwardRef<ReaderNavigationHandle, EpubReaderProps>(
         }
       }
 
+      const host = hostRef.current
       void setup()
 
       return () => {
@@ -246,7 +350,7 @@ export const EpubReader = forwardRef<ReaderNavigationHandle, EpubReaderProps>(
         setViewReady(false)
         view?.remove()
         viewRef.current = null
-        hostRef.current?.replaceChildren()
+        host?.replaceChildren()
       }
     }, [book.id, book.title, fileUrl, loadProgress])
 

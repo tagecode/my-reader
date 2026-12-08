@@ -148,3 +148,133 @@ export async function readTxtFile(
     truncated: stat.size > TXT_SMALL_FILE_BYTES,
   }
 }
+
+export interface TxtSearchHit {
+  byteOffset: number
+  line: number
+  excerpt: string
+}
+
+export interface TxtSearchResult {
+  hits: TxtSearchHit[]
+  truncated: boolean
+}
+
+/** 完整扫描的上限，超过后仍分块扫描（避免一次性占用过多内存） */
+const TXT_SEARCH_FULL_SCAN_BYTES = 16 * 1024 * 1024
+const TXT_SEARCH_LIMIT = 200
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function excerptAt(text: string, index: number, length: number): string {
+  const before = text.slice(Math.max(0, index - 56), index)
+  const after = text.slice(index + length, index + length + 120)
+  const collapsed = `${before}${text.slice(index, index + length)}${after}`
+    .replace(/\s+/g, ' ')
+    .trim()
+  return `${index > 56 ? '…' : ''}${collapsed}${
+    index + length + 120 < text.length ? '…' : ''
+  }`
+}
+
+function countNewlines(text: string, from: number, to: number): number {
+  let count = 0
+  for (let i = from; i < to; i += 1) {
+    if (text.charCodeAt(i) === 10) count += 1
+  }
+  return count
+}
+
+function collectHits(
+  text: string,
+  query: string,
+  encoding: string,
+  absoluteStart: number,
+  lineBase: number,
+  hits: TxtSearchHit[],
+  limit: number,
+): boolean {
+  const matcher = new RegExp(escapeRegExp(query), 'gi')
+  let line = lineBase
+  let cursor = 0
+  let match: RegExpExecArray | null
+
+  while ((match = matcher.exec(text)) !== null) {
+    if (match[0].length === 0) {
+      matcher.lastIndex += 1
+      continue
+    }
+    line += countNewlines(text, cursor, match.index)
+    cursor = match.index
+
+    const byteOffset =
+      absoluteStart +
+      iconv.encode(text.slice(0, match.index), encoding as TxtEncoding).length
+
+    if (hits.length === 0 || hits[hits.length - 1]!.byteOffset !== byteOffset) {
+      hits.push({
+        byteOffset,
+        line,
+        excerpt: excerptAt(text, match.index, match[0].length),
+      })
+      if (hits.length >= limit) return true
+    }
+  }
+  return false
+}
+
+/**
+ * 在 TXT 中搜索。小文件一次读入；大文件按对齐块扫描。
+ * 命中按字节位置排序，可直接用于定位。
+ */
+export async function searchTxtFile(
+  filePath: string,
+  encoding: string,
+  query: string,
+  limit = TXT_SEARCH_LIMIT,
+): Promise<TxtSearchResult> {
+  const normalized = query.trim()
+  if (!normalized) return { hits: [], truncated: false }
+
+  const safeLimit = Math.max(1, Math.min(limit, TXT_SEARCH_LIMIT))
+  const stat = await fs.stat(filePath)
+  const hits: TxtSearchHit[] = []
+
+  if (stat.size <= TXT_SEARCH_FULL_SCAN_BYTES) {
+    const buffer = await fs.readFile(filePath)
+    const text = iconv.decode(buffer, encoding as TxtEncoding)
+    const truncated = collectHits(text, normalized, encoding, 0, 1, hits, safeLimit)
+    return { hits, truncated }
+  }
+
+  let offset = 0
+  let lineBase = 1
+  while (offset < stat.size) {
+    const chunk = await readTxtChunk(
+      filePath,
+      encoding,
+      offset,
+      TXT_CHUNK_BYTES,
+    )
+    if (!chunk.text) break
+
+    const truncated = collectHits(
+      chunk.text,
+      normalized,
+      encoding,
+      chunk.byteOffset,
+      lineBase,
+      hits,
+      safeLimit,
+    )
+    if (truncated) return { hits, truncated: true }
+
+    lineBase += countNewlines(chunk.text, 0, chunk.text.length)
+    offset = chunk.byteOffset + chunk.byteLength
+    if (!chunk.hasMore) break
+  }
+
+  return { hits, truncated: false }
+}

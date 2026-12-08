@@ -2,6 +2,7 @@ import {
   ArrowLeftIcon,
   BookmarkPlusIcon,
   ListTreeIcon,
+  SearchIcon,
   Settings2Icon,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -19,6 +20,8 @@ interface ReaderToolbarProps {
   onToggleSidebar?: () => void
   sidebarOpen?: boolean
   onAddBookmark?: () => void
+  onSearch?: () => void
+  searchOpen?: boolean
   onToggleSettings?: () => void
   settingsOpen?: boolean
 }
@@ -31,6 +34,8 @@ export function ReaderToolbar({
   onToggleSidebar,
   sidebarOpen,
   onAddBookmark,
+  onSearch,
+  searchOpen,
   onToggleSettings,
   settingsOpen,
 }: ReaderToolbarProps) {
@@ -71,6 +76,23 @@ export function ReaderToolbar({
       </div>
 
       <div className="app-no-drag flex shrink-0 items-center gap-0.5 rounded-xl border border-border/50 bg-card/60 p-0.5 shadow-xs">
+        {onSearch && (
+          <Button
+            data-testid="reader-search"
+            variant="ghost"
+            size="icon"
+            className={cn(
+              'size-7 rounded-lg',
+              searchOpen && 'bg-primary-soft text-primary hover:bg-primary-soft',
+            )}
+            onClick={onSearch}
+            aria-label={t('reader.search')}
+            aria-expanded={searchOpen}
+            title={t('reader.search')}
+          >
+            <SearchIcon className="size-4" strokeWidth={1.8} />
+          </Button>
+        )}
         {onAddBookmark && (
           <Button
             data-testid="reader-add-bookmark"

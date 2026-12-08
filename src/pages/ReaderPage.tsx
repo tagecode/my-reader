@@ -17,7 +17,11 @@ import { isMac } from '@/lib/platform'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '@/stores/app-store'
 import type { Book, Bookmark } from '@/types/electron'
-import type { ReaderNavigationHandle, TocItem } from '@/types/reader-navigation'
+import type {
+  ReaderNavigationHandle,
+  ReaderSearchHit,
+  TocItem,
+} from '@/types/reader-navigation'
 
 type LoadState = 'loading' | 'ready' | 'error'
 
@@ -73,6 +77,12 @@ function ReaderContent({ bookId }: { bookId: string }) {
   const [showSidebar, setShowSidebar] = useState(false)
   const [sidebarTab, setSidebarTab] = useState<ReaderSidebarTab>('bookmarks')
   const [toc, setToc] = useState<TocItem[]>([])
+  const [readerReady, setReaderReady] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchHits, setSearchHits] = useState<ReaderSearchHit[]>([])
+  const [searching, setSearching] = useState(false)
+  const [searchError, setSearchError] = useState<string | null>(null)
+  const [activeSearchId, setActiveSearchId] = useState<string | null>(null)
 
   const {
     bookmarks,
@@ -91,12 +101,23 @@ function ReaderContent({ bookId }: { bookId: string }) {
   const handleToggleSidebar = useCallback(() => {
     setShowSettings(false)
     setShowSidebar((open) => {
-      if (!open && book?.format === 'epub' && toc.length > 0) {
+      if (
+        !open &&
+        sidebarTab !== 'search' &&
+        book?.format === 'epub' &&
+        toc.length > 0
+      ) {
         setSidebarTab('toc')
       }
       return !open
     })
-  }, [book?.format, toc.length])
+  }, [book?.format, sidebarTab, toc.length])
+
+  const handleOpenSearch = useCallback(() => {
+    setShowSettings(false)
+    setShowSidebar(true)
+    setSidebarTab('search')
+  }, [])
 
   const handleToggleSettings = useCallback(() => {
     setShowSidebar(false)
@@ -107,6 +128,85 @@ function ReaderContent({ bookId }: { bookId: string }) {
     setShowSidebar(false)
     setShowSettings(false)
   }, [])
+
+  const handleReaderReady = useCallback(() => {
+    setReaderReady(true)
+  }, [])
+
+  const handleSearchQueryChange = useCallback(
+    (value: string) => {
+      setSearchQuery(value)
+      setSearchHits([])
+      setSearching(readerReady && value.trim().length > 0)
+      setSearchError(null)
+      setActiveSearchId(null)
+      navRef.current?.clearSearch()
+    },
+    [readerReady],
+  )
+
+  const handleSearchSelect = useCallback(async (hit: ReaderSearchHit) => {
+    setActiveSearchId(hit.id)
+    try {
+      await navRef.current?.goToSearchHit(hit)
+    } catch (err) {
+      setSearchError(
+        err instanceof Error ? err.message : t('reader.searchFailed'),
+      )
+    }
+  }, [t])
+
+  useEffect(() => {
+    const normalized = searchQuery.trim()
+    if (!readerReady || normalized.length === 0) {
+      navRef.current?.clearSearch()
+      return
+    }
+
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => {
+      const nav = navRef.current
+      if (!nav) return
+
+      setSearching(true)
+      setSearchError(null)
+      setSearchHits([])
+      setActiveSearchId(null)
+
+      void nav
+        .search(normalized, {
+          signal: controller.signal,
+          onHits: (hits) => {
+            if (controller.signal.aborted) return
+            setSearchHits((prev) => {
+              const seen = new Set(prev.map((hit) => hit.id))
+              const next = [...prev]
+              for (const hit of hits) {
+                if (seen.has(hit.id)) continue
+                seen.add(hit.id)
+                next.push(hit)
+              }
+              return next.slice(0, 200)
+            })
+          },
+        })
+        .catch((err) => {
+          if (!controller.signal.aborted) {
+            setSearchError(
+              err instanceof Error ? err.message : t('reader.searchFailed'),
+            )
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setSearching(false)
+        })
+    }, 240)
+
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [readerReady, searchQuery, t])
 
   const handleAddBookmark = useCallback(async () => {
     const snapshot = navRef.current?.getBookmarkSnapshot()
@@ -158,6 +258,7 @@ function ReaderContent({ bookId }: { bookId: string }) {
         setBook(b)
         setProgressPercent(b.progress_percent ?? 0)
         setToc([])
+        setReaderReady(false)
         setShowSidebar(false)
         setSidebarTab(b.format === 'epub' ? 'toc' : 'bookmarks')
         void window.electronAPI.touchLastRead(bookId)
@@ -191,6 +292,11 @@ function ReaderContent({ bookId }: { bookId: string }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault()
+        handleOpenSearch()
+        return
+      }
       if (e.key !== 'Escape') return
       if (showSidebar || showSettings) {
         closePanels()
@@ -200,7 +306,7 @@ function ReaderContent({ bookId }: { bookId: string }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [closePanels, handleBack, showSettings, showSidebar])
+  }, [closePanels, handleBack, handleOpenSearch, showSettings, showSidebar])
 
   if (loadState === 'loading') {
     return (
@@ -234,53 +340,12 @@ function ReaderContent({ bookId }: { bookId: string }) {
         onAddBookmark={() => void handleAddBookmark()}
         onToggleSettings={handleToggleSettings}
         settingsOpen={showSettings}
+        onSearch={handleOpenSearch}
+        searchOpen={showSidebar && sidebarTab === 'search'}
       />
-      <div className="relative min-h-0 flex-1">
-        <div className="absolute inset-0 flex min-h-0 flex-col overflow-hidden">
-          {book.format === 'epub' && fileUrl && (
-            <EpubReader
-              ref={navRef}
-              book={book}
-              fileUrl={fileUrl}
-              fontSize={fontSize}
-              readingWidth={readingWidth}
-              onProgress={setProgressPercent}
-              onLocationLabel={setLocationLabel}
-              onTocReady={setToc}
-              onOpenError={handleOpenError}
-            />
-          )}
-          {book.format === 'txt' && (
-            <TxtReader
-              ref={navRef}
-              book={book}
-              fontSize={fontSize}
-              readingWidth={readingWidth}
-              onProgress={setProgressPercent}
-              onBack={handleBack}
-            />
-          )}
-          {book.format === 'pdf' && (
-            <PdfReader
-              ref={navRef}
-              book={book}
-              onProgress={setProgressPercent}
-              onLocationLabel={setLocationLabel}
-              onBack={handleBack}
-            />
-          )}
-        </div>
-
-        {(showSidebar || showSettings) && (
-          <div
-            role="presentation"
-            className="absolute inset-0 z-10 bg-[#241a15]/25 backdrop-blur-[1px] animate-fade-in"
-            onClick={closePanels}
-          />
-        )}
-
+      <div className="flex min-h-0 flex-1 overflow-hidden">
         {showSidebar && (
-          <div className="absolute inset-y-0 left-0 z-20 flex animate-slide-in-left shadow-xl">
+          <div className="z-20 flex shrink-0 animate-slide-in-left shadow-xl">
             <ReaderSidebar
               toc={toc}
               showToc={showToc}
@@ -292,12 +357,57 @@ function ReaderContent({ bookId }: { bookId: string }) {
               onBookmarkSelect={(b) => void handleBookmarkSelect(b)}
               onBookmarkRemove={(id) => void removeBookmark(id)}
               onClose={closePanels}
+              searchQuery={searchQuery}
+              onSearchQueryChange={handleSearchQueryChange}
+              searchHits={searchHits}
+              searching={searching}
+              searchError={searchError}
+              activeSearchId={activeSearchId}
+              onSearchSelect={(hit) => void handleSearchSelect(hit)}
             />
           </div>
         )}
 
+        <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+          {book.format === 'epub' && fileUrl && (
+            <EpubReader
+              ref={navRef}
+              book={book}
+              fileUrl={fileUrl}
+              fontSize={fontSize}
+              readingWidth={readingWidth}
+              onProgress={setProgressPercent}
+              onLocationLabel={setLocationLabel}
+              onTocReady={setToc}
+              onOpenError={handleOpenError}
+              onReady={handleReaderReady}
+            />
+          )}
+          {book.format === 'txt' && (
+            <TxtReader
+              ref={navRef}
+              book={book}
+              fontSize={fontSize}
+              readingWidth={readingWidth}
+              onProgress={setProgressPercent}
+              onBack={handleBack}
+              onReady={handleReaderReady}
+            />
+          )}
+          {book.format === 'pdf' && (
+            <PdfReader
+              ref={navRef}
+              book={book}
+              onProgress={setProgressPercent}
+              onLocationLabel={setLocationLabel}
+              onBack={handleBack}
+              onReady={handleReaderReady}
+            />
+          )}
+        </div>
+
         {showSettings && (
-          <div className="absolute inset-y-0 right-0 z-20 flex animate-slide-in-right shadow-xl">
+          <div className="z-20 flex shrink-0 animate-slide-in-right shadow-xl">
             <ReaderSettingsPanel
               fontSize={fontSize}
               readingWidth={readingWidth}

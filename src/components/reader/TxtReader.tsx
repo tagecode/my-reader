@@ -6,6 +6,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ReactNode,
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/lib/i18n'
@@ -13,7 +14,12 @@ import { PageError, PageLoading } from '@/components/ui/page-state'
 import { useReadingProgress } from '@/hooks/useReadingProgress'
 import { TXT_ENCODINGS } from '@/lib/txt-encoding'
 import type { Book } from '@/types/electron'
-import type { BookmarkPosition, ReaderNavigationHandle } from '@/types/reader-navigation'
+import type {
+  BookmarkPosition,
+  ReaderNavigationHandle,
+  ReaderSearchHit,
+  ReaderSearchOptions,
+} from '@/types/reader-navigation'
 
 interface TxtReaderProps {
   book: Book
@@ -21,6 +27,7 @@ interface TxtReaderProps {
   readingWidth: number
   onProgress: (percent: number) => void
   onBack?: () => void
+  onReady?: () => void
 }
 
 interface TxtSegment {
@@ -43,6 +50,32 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function renderWithHighlights(text: string, query: string): ReactNode {
+  const normalized = query.trim()
+  if (!normalized) return text
+
+  const parts = text.split(new RegExp(`(${escapeRegExp(normalized)})`, 'gi'))
+  if (parts.length === 1) return text
+
+  return parts.map((part, index) =>
+    index % 2 === 1 ? (
+      <mark
+        key={index}
+        data-search-hit="true"
+        className="rounded-[3px] bg-primary/30 text-foreground"
+      >
+        {part}
+      </mark>
+    ) : (
+      part
+    ),
+  )
+}
+
 function parseSavedPosition(raw: string | undefined): TxtSavedPosition {
   if (!raw) return {}
   try {
@@ -60,6 +93,7 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
       readingWidth,
       onProgress,
       onBack,
+      onReady,
     },
     ref,
   ) {
@@ -71,6 +105,7 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
   const pendingScrollRef = useRef<number | 'bottom' | null>(null)
   const scrollAdjustRef = useRef(0)
   const viewportFilledRef = useRef(false)
+  const pendingSearchScrollRef = useRef(false)
 
   const [segments, setSegments] = useState<TxtSegment[]>([])
   const [encoding, setEncoding] = useState('UTF-8')
@@ -80,6 +115,7 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
   const [loading, setLoading] = useState(true)
   const [loadingEdge, setLoadingEdge] = useState<'prev' | 'next' | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [highlightQuery, setHighlightQuery] = useState('')
 
   const { loadProgress, saveProgress } = useReadingProgress(book.id)
 
@@ -347,8 +383,59 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
           setLoading(false)
         }
       },
+      search: async (query: string, options: ReaderSearchOptions) => {
+        const normalized = query.trim()
+        if (!normalized) return
+        if (!window.electronAPI) {
+          throw new Error(i18n.t('errors.appNotReady'))
+        }
+
+        setHighlightQuery(normalized)
+
+        const result = await window.electronAPI.searchTxt(
+          book.file_path,
+          encoding,
+          normalized,
+          200,
+        )
+        if (options.signal.aborted) return
+
+        const hits: ReaderSearchHit[] = result.hits.map((hit) => ({
+          id: `${hit.byteOffset}:${hit.line}`,
+          label: t('reader.searchLine', { line: hit.line }),
+          excerpt: hit.excerpt,
+          position: {
+            format: 'txt',
+            encoding,
+            firstByte: hit.byteOffset,
+            scrollTop: 0,
+          },
+        }))
+        if (hits.length > 0) options.onHits(hits)
+      },
+      goToSearchHit: async (hit: ReaderSearchHit) => {
+        const enc = hit.position.encoding ?? encoding
+        const firstByte = hit.position.firstByte
+        if (typeof firstByte !== 'number') return
+
+        pendingSearchScrollRef.current = true
+        setEncoding(enc)
+        setLoading(true)
+        try {
+          await bootstrap(enc, firstByte, 0)
+        } catch (err) {
+          setError(
+            err instanceof Error ? err.message : i18n.t('reader.txtReadFailed'),
+          )
+        } finally {
+          setLoading(false)
+        }
+      },
+      clearSearch: () => {
+        setHighlightQuery('')
+      },
     }),
-    [bootstrap, encoding, segments],
+    [bootstrap, book.file_path, encoding, segments, t],
   )
 
   useEffect(() => {
@@ -375,6 +462,21 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
     }
     void init()
   }, [book.file_path, bootstrap, loadProgress])
+
+  useEffect(() => {
+    if (!pendingSearchScrollRef.current || loading) return
+    const mark = scrollRef.current?.querySelector('mark[data-search-hit]')
+    if (mark) {
+      mark.scrollIntoView({ block: 'center' })
+      pendingSearchScrollRef.current = false
+    }
+  }, [highlightQuery, loading, segments])
+
+  useEffect(() => {
+    if (!loading && !error && segments.length > 0) {
+      onReady?.()
+    }
+  }, [error, loading, onReady, segments.length])
 
   useLayoutEffect(() => {
     const el = scrollRef.current
@@ -584,7 +686,7 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
                 else segmentRefs.current.delete(seg.byteOffset)
               }}
             >
-              {seg.text}
+              {renderWithHighlights(seg.text, highlightQuery)}
             </span>
           ))}
         </pre>

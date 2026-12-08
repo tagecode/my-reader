@@ -66,16 +66,23 @@ test.describe('PDF reading', () => {
     await expect.poll(() => zoomLabel().innerText()).toBe('120%')
   })
 
-  test('settings overlay does not resize the page area', async () => {
+  test('settings panel docks beside the page without covering it', async () => {
     const before = await page.getByTestId('pdf-scroll').boundingBox()
     expect(before).toBeTruthy()
 
     await page.getByTestId('reader-settings').click()
+    await expect(page.getByText('Reading settings')).toBeVisible()
     const after = await page.getByTestId('pdf-scroll').boundingBox()
-    await page.getByTestId('reader-settings').click()
+    expect(after).toBeTruthy()
 
-    expect(after!.width).toBeCloseTo(before!.width, 0)
+    // The panel is part of the layout, so the page area narrows instead of being covered.
+    expect(after!.width).toBeLessThan(before!.width - 200)
     expect(after!.height).toBeCloseTo(before!.height, 0)
+
+    await page.getByTestId('reader-settings').click()
+    await expect(page.getByText('Reading settings')).toBeHidden()
+    const restored = await page.getByTestId('pdf-scroll').boundingBox()
+    expect(restored!.width).toBeCloseTo(before!.width, 0)
   })
 
   test('jumping to a page updates the label and saved position', async () => {

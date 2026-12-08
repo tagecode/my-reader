@@ -36,7 +36,7 @@ export function ReaderSettingsPanel({
 
   return (
     <aside
-      className="flex h-full w-[304px] flex-col border-l border-border/60 bg-card/95 shadow-xl backdrop-blur-xl"
+      className="flex h-full w-[304px] flex-col border-l border-border/60 bg-card shadow-xl"
       aria-label={t('reader.settingsTitle')}
     >
       <header className="flex h-11 shrink-0 items-center justify-between border-b border-border/60 px-3.5">

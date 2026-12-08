@@ -28,6 +28,7 @@ import {
   getTxtFileInfo,
   readTxtChunk,
   readTxtFile,
+  searchTxtFile,
 } from '../services/txt'
 import { toMyReaderUrl } from '../protocol'
 
@@ -169,6 +170,23 @@ export function registerIpcHandlers(): void {
     'txt:read',
     async (_event, filePath: string, encoding: string) =>
       readTxtFile(assertBookFileAccess(filePath), encoding),
+  )
+
+  ipcMain.handle(
+    'txt:search',
+    (
+      _event,
+      filePath: string,
+      encoding: string,
+      query: string,
+      limit?: number,
+    ) =>
+      searchTxtFile(
+        assertBookFileAccess(filePath),
+        encoding,
+        query,
+        typeof limit === 'number' ? limit : undefined,
+      ),
   )
 
   ipcMain.handle(
