@@ -33,6 +33,8 @@ export default defineConfig({
                 'fast-xml-parser',
                 'iconv-lite',
                 'jschardet',
+                'pdfjs-dist',
+                'pdfjs-dist/legacy/build/pdf.mjs',
               ],
             },
           },

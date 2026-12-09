@@ -5,6 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { closeDatabase } from './db/index'
 import { registerIpcHandlers } from './ipc/handlers'
+import { indexMissingBooks } from './services/search-index'
 import {
   registerLocalFileProtocol,
   setupLocalFileProtocol,
@@ -134,6 +135,9 @@ if (!gotLock) {
     setupLocalFileProtocol()
     registerWindowHandlers()
     registerIpcHandlers()
+  void indexMissingBooks().catch(() => {
+    // 索引失败不应阻塞启动；搜索面板会显示当前进度。
+  })
     registerUpdaterIpc()
     createWindow()
 

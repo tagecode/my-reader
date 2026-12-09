@@ -517,6 +517,8 @@ function ReaderContent({ bookId }: { bookId: string }) {
               book={book}
               fontSize={fontSize}
               readingWidth={readingWidth}
+              fontFamily={typography.fontFamily}
+              lineHeight={typography.lineHeight}
               onProgress={setProgressPercent}
               onLocationLabel={setLocationLabel}
               onTocReady={setToc}

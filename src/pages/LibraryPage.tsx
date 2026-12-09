@@ -1,4 +1,5 @@
 import {
+  FileSearchIcon,
   FolderOpenIcon,
   FolderUpIcon,
   Grid2X2Icon,
@@ -14,6 +15,7 @@ import { useTranslation } from 'react-i18next'
 import { BookCard } from '@/components/library/BookCard'
 import { EditBookDialog } from '@/components/library/EditBookDialog'
 import { EmptyLibrary } from '@/components/library/EmptyLibrary'
+import { FullTextSearchDialog } from '@/components/library/FullTextSearchDialog'
 import { LibraryFilters } from '@/components/library/LibraryFilters'
 import { RecentReadingSection } from '@/components/library/RecentReadingSection'
 import { TagManagerDialog } from '@/components/library/TagManagerDialog'
@@ -40,6 +42,7 @@ import { cn } from '@/lib/utils'
 import { useAppStore } from '@/stores/app-store'
 import { isDefaultLibraryFilters } from '@/types/library'
 import type { Book } from '@/types/electron'
+import type { LibrarySearchHit } from '@/types/library'
 import type { StatusVariant } from '@/components/ui/status-message'
 
 type ImportFeedback = {
@@ -101,6 +104,7 @@ export function LibraryPage() {
   const setImporting = useAppStore((s) => s.setImporting)
   const setPage = useAppStore((s) => s.setPage)
   const setCurrentBookId = useAppStore((s) => s.setCurrentBookId)
+  const setPendingReaderJump = useAppStore((s) => s.setPendingReaderJump)
   const toggleFavorite = useAppStore((s) => s.toggleFavorite)
   const clearRecentReading = useAppStore((s) => s.clearRecentReading)
   const tags = useAppStore((s) => s.tags)
@@ -110,6 +114,7 @@ export function LibraryPage() {
   const [removeTarget, setRemoveTarget] = useState<Book | null>(null)
   const [editTarget, setEditTarget] = useState<Book | null>(null)
   const [tagManagerOpen, setTagManagerOpen] = useState(false)
+  const [fullTextOpen, setFullTextOpen] = useState(false)
   const [importFeedback, setImportFeedback] = useState<ImportFeedback | null>(
     null,
   )
@@ -204,6 +209,19 @@ export function LibraryPage() {
     void toggleFavorite(book.id, (book.is_favorite ?? 0) !== 1)
   }
 
+  const handleSearchSelect = useCallback(
+    (hit: LibrarySearchHit) => {
+      setPendingReaderJump({
+        bookId: hit.bookId,
+        position: hit.location,
+      })
+      setCurrentBookId(hit.bookId)
+      setFullTextOpen(false)
+      setPage('reader')
+    },
+    [setCurrentBookId, setPage, setPendingReaderJump],
+  )
+
   const handleLibraryChanged = useCallback(async () => {
     await refreshLibrary()
     await loadTags()
@@ -280,6 +298,18 @@ export function LibraryPage() {
               </p>
             </div>
             <div className="flex items-center gap-2">
+              <Button
+                data-testid="library-fulltext-button"
+                size="lg"
+                variant="outline"
+                className="h-10 rounded-xl px-3.5"
+                onClick={() => setFullTextOpen(true)}
+              >
+                <FileSearchIcon className="size-4" strokeWidth={1.8} />
+                <span className="hidden sm:inline">
+                  {t('library.fullTextSearch')}
+                </span>
+              </Button>
               <Button
                 data-testid="import-folder-button"
                 size="lg"
@@ -542,6 +572,12 @@ export function LibraryPage() {
         tags={tags}
         onOpenChange={setTagManagerOpen}
         onChanged={handleLibraryChanged}
+      />
+
+      <FullTextSearchDialog
+        open={fullTextOpen}
+        onOpenChange={setFullTextOpen}
+        onSelect={handleSearchSelect}
       />
     </div>
   )
