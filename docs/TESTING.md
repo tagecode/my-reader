@@ -2,13 +2,15 @@
 
 本项目使用 [Playwright](https://playwright.dev/) 承担三层测试：纯逻辑单元测试、Electron 主进程/数据库集成测试、真实 Electron 界面的 E2E 测试。三层共用一份配置与工具，`pnpm test:e2e` 启动的也是打包产物所用的同一个 Electron 主进程。
 
-## 当前基线（v0.5.0，2026-12-09）
+## 当前开发基线（v0.5.0 之后，未发布）
 
 | 层级 | 数量 | 结果 |
 |------|------|------|
-| 单元 `tests/unit` | 49 | **49 passed** |
-| 集成 `tests/integration` | 26 | **26 passed** |
-| E2E `tests/e2e` | 45 | **43 passed / 2 skipped**（`packaged`、`portable` 需要发布产物/便携环境） |
+| 单元 `tests/unit` | 60 | **60 passed** |
+| 集成 `tests/integration` | 38 | **38 passed** |
+| E2E `tests/e2e` | 56 | **54 passed / 2 skipped**（`packaged`、`portable` 需要发布产物/便携环境） |
+
+> v0.5.0 发布时为单元 49、集成 26、E2E 43 + 2 skipped；当前数字包含 0.5.0 之后尚未发布的 TXT 目录、排版与全库搜索。
 
 验收结论见 [`docs/MVP-ACCEPTANCE-CHECKLIST.md`](MVP-ACCEPTANCE-CHECKLIST.md)，发布状态见 [`docs/MVP.md` §6](MVP.md)。
 
@@ -34,6 +36,7 @@ Playwright 配置在 `playwright.config.ts`，三个 project 分别对应三个�
 - `src/lib/utils.ts`、`src/lib/book-url.ts`：文件大小/百分比格式化、`myreader://` URL 编码
 - `src/lib/toc-utils.ts`：目录扁平化 key、搜索过滤、搜索阈值
 - `src/lib/txt-encoding.ts`：编码检测（UTF-8/GBK/Big5/GB18030）与解码回退
+- `electron/services/search-tokens.ts`：中文单字/二元分词、英文单词、FTS 查询拼装与片段提取
 - `src/lib/i18n/resources/*`：三语 key 集合完全一致，源码里 `t('...')` 字面量 key 全部存在
 
 ### 集成测试 `tests/integration`
@@ -47,6 +50,8 @@ Playwright 配置在 `playwright.config.ts`，三个 project 分别对应三个�
 - 元数据与标签：简介写入与搜索、空白标题校验、标签去重/计数/筛选/重命名冲突/删除级联
 - 文件夹导入：递归扫描、隐藏文件跳过、重复错误码、非文件夹错误
 - TXT 搜索：编码、行号、字节偏移、结果上限
+- 全库索引：索引状态、TXT/EPUB/PDF 命中位置、中文分词命中、删书清理
+- 阅读统计：时长累计与夹取、完成书籍计数、删书级联
 
 每个测试用独立的临时 `MYREADER_TEST_DATA` 目录，结束后删除。
 
@@ -58,6 +63,10 @@ Playwright 配置在 `playwright.config.ts`，三个 project 分别对应三个�
 - 书库整理：元数据编辑弹窗、标签添加与筛选、标签重命名/删除、文件夹导入入口
 - 阅读器：TXT 滚动与进度恢复、TXT 编码切换、EPUB 正文/目录/键盘翻页、PDF 页码跳页/缩放/键盘翻页
 - 书内搜索：TXT / EPUB / PDF 的检索、上下文展示、跳转与空结果状态
+- 全库搜索：跨书结果分组、中文关键词、TXT 章节 / EPUB 章节 / PDF 页码跳转、空状态
+- PDF：内置大纲跳转与当前章节高亮、适合宽度/适合页面/原始大小缩放
+- 阅读统计：设置页展示累计/今日时长、阅读天数与读完书籍数
+- 扩展格式：FB2 元数据与正文、CBZ 漫画页渲染、卡片格式标识
 - 通用：主题、语言、阅读字号/宽度即时生效、Esc 返回、重启持久化、设置重置
 - 系统集成：启动参数打开文件、绿色版更新提示、打包应用启动与版本号
 

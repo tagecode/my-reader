@@ -60,6 +60,10 @@ export function LibraryFilters({ tags }: LibraryFiltersProps) {
         options={[
           { value: 'all', label: t('library.formatAll') },
           { value: 'epub', label: 'EPUB' },
+          { value: 'mobi', label: 'MOBI' },
+          { value: 'azw3', label: 'AZW3' },
+          { value: 'fb2', label: 'FB2' },
+          { value: 'cbz', label: 'CBZ' },
           { value: 'txt', label: 'TXT' },
           { value: 'pdf', label: 'PDF' },
         ]}

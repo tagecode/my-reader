@@ -36,13 +36,13 @@ test.describe('formatPercent', () => {
 test.describe('toMyReaderUrl', () => {
   test('encodes the path into the custom protocol query', () => {
     expect(toMyReaderUrl('/tmp/a.epub')).toBe(
-      'myreader://open?path=%2Ftmp%2Fa.epub',
+      'myreader://open/a.epub?path=%2Ftmp%2Fa.epub',
     )
   })
 
   test('encodes spaces, backslashes and non-ascii characters', () => {
     expect(toMyReaderUrl('C:\\Books\\我的书.epub')).toBe(
-      `myreader://open?path=${encodeURIComponent('C:\\Books\\我的书.epub')}`,
+      `myreader://open/${encodeURIComponent('我的书.epub')}?path=${encodeURIComponent('C:\\Books\\我的书.epub')}`,
     )
     expect(toMyReaderUrl('a b#c.txt')).toContain('a%20b%23c.txt')
   })

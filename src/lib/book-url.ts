@@ -1,3 +1,4 @@
 export function toMyReaderUrl(filePath: string): string {
-  return `myreader://open?path=${encodeURIComponent(filePath)}`
+  const name = filePath.split(/[\\/]/).pop() ?? 'book'
+  return `myreader://open/${encodeURIComponent(name)}?path=${encodeURIComponent(filePath)}`
 }

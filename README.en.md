@@ -6,7 +6,7 @@
 [![Version](https://img.shields.io/badge/version-0.4.0-green.svg)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey.svg)](#supported-platforms)
 
-A cross-platform, **local-first** desktop e-book reader. Supports EPUB, TXT, and PDF. Your library and reading progress stay on your machine — no account, no cloud sync required.
+A cross-platform, **local-first** desktop e-book reader. Supports EPUB, MOBI, AZW3, FB2, CBZ, TXT, and PDF. Your library and reading progress stay on your machine — no account, no cloud sync required.
 
 [Features](#features) · [Download](#download--install) · [Quick Start](#quick-start) · [Development](#development) · [Docs](#documentation) · [Contributing](#contributing)
 
@@ -14,12 +14,14 @@ A cross-platform, **local-first** desktop e-book reader. Supports EPUB, TXT, and
 
 ## Features
 
-- **Multi-format reading** — EPUB (TOC, bookmarks), PDF (page jump), TXT (chunked loading)
+- **Multi-format reading** — EPUB, MOBI, AZW3, FB2, CBZ, TXT and PDF, with TOCs, bookmarks, PDF outlines and fit modes
 - **In-book search** — Full-text search in EPUB / PDF / TXT with `Ctrl/⌘ + F`, contextual results and jump-to-match highlighting
+- **Library-wide full-text search** — Local SQLite FTS5 index across every book, grouped contextual results, jump straight to the matching chapter, page or position
+- **TXT chapter detection** — Rule-based chapter headings generate a table of contents, highlight the current chapter, and label bookmarks with chapter names
 - **Local library** — Import, search, cover thumbnails; recent reads; filters and sorting; **list or grid layout**, configurable in Settings (list is default)
 - **Organize & tag** — Edit title, author, description and cover; import whole folders recursively; add tags and filter the shelf by tag, with rename/delete management
-- **Reading progress** — Auto-saved; resume where you left off after reopening the app
-- **Reader settings** — Day/night theme, font size, reading width, font family
+- **Reading progress & stats** — Auto-saved resume, plus total/today reading time, active days and finished-book counts
+- **Typography** — Four themes (day, sepia, night, black), font family, size, line height, paragraph spacing and page margin, with per-book overrides
 - **Chinese text encodings** — Auto-detect UTF-8, GBK, Big5, GB18030, and other common encodings for TXT
 - **Internationalization** — Simplified Chinese, Traditional Chinese, English; follows system language by default
 - **Privacy-first** — No user tracking, no book content uploaded
@@ -29,9 +31,11 @@ A cross-platform, **local-first** desktop e-book reader. Supports EPUB, TXT, and
 | Format | Read | Navigation | Notes |
 |--------|------|------------|-------|
 | EPUB | ✅ | TOC jump | Powered by [foliate-js](https://github.com/johnfactotum/foliate-js) |
-| PDF | ✅ | Page jump | Powered by [PDF.js](https://mozilla.github.io/pdf.js/), on-demand rendering via Web Worker |
-| TXT | ✅ | — | Chunked reading for large files; common Chinese encodings auto-detected |
-| MOBI / AZW3 | — | — | Not supported in the current release |
+| MOBI / AZW3 | ✅ | Built-in TOC | Reflowable text; covers and complex layout depend on the file |
+| FB2 | ✅ | Chapter headings | Title/author extracted, reflowable body text |
+| CBZ | ✅ | Comic pages | Images shown in page order; no text search |
+| PDF | ✅ | Outline/page jump | Powered by [PDF.js](https://mozilla.github.io/pdf.js/), on-demand rendering via Web Worker |
+| TXT | ✅ | Chapter detection | Chunked reading for large files; common Chinese encodings auto-detected |
 
 ## Supported Platforms
 
@@ -184,7 +188,8 @@ Automated tests cover book import, library CRUD, progress persistence, TXT encod
 - Installers are **not code-signed** (macOS / Windows may show security prompts on first launch)
 - The library stores file paths only; book files are not copied
 - Very large PDFs or complex EPUBs may lag on low-end hardware
-- MOBI, AZW3, and similar formats are not supported yet
+- MOBI/AZW3/FB2/CBZ books are not part of the library-wide full-text index; CBZ is image-only
+- Covers and layout for extended formats depend on the source file; a title initial is used when no cover exists
 
 See [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md) for the full list.
 

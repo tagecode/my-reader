@@ -2,7 +2,14 @@ import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { getDatabase } from './index'
 
-export type BookFormat = 'epub' | 'txt' | 'pdf'
+export type BookFormat =
+  | 'epub'
+  | 'txt'
+  | 'pdf'
+  | 'mobi'
+  | 'azw3'
+  | 'fb2'
+  | 'cbz'
 
 export type LibrarySortField =
   | 'recentRead'
@@ -59,6 +66,10 @@ const SUPPORTED_EXTENSIONS: Record<string, BookFormat> = {
   '.epub': 'epub',
   '.txt': 'txt',
   '.pdf': 'pdf',
+  '.mobi': 'mobi',
+  '.azw3': 'azw3',
+  '.fb2': 'fb2',
+  '.cbz': 'cbz',
 }
 
 const BOOK_SELECT = `

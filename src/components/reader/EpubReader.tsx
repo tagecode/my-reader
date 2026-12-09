@@ -134,6 +134,9 @@ export const EpubReader = forwardRef<ReaderNavigationHandle, EpubReaderProps>(
   ) {
     const { t } = useTranslation()
     const theme = (useAppStore((s) => s.settings.theme) ?? 'light') as ReaderTheme
+    const fontFamily = useAppStore((s) => s.settings.fontFamily)
+    const lineHeight = useAppStore((s) => s.settings.lineHeight)
+    const paragraphSpacing = useAppStore((s) => s.settings.paragraphSpacing)
     const hostRef = useRef<HTMLDivElement>(null)
     const viewRef = useRef<FoliateViewElement | null>(null)
     const lastLocationRef = useRef<{
@@ -325,12 +328,34 @@ export const EpubReader = forwardRef<ReaderNavigationHandle, EpubReaderProps>(
           await view.init({ lastLocation, showTextStart: !lastLocation })
           if (cancelled) return
 
-          applyEpubTheme(view)
+          applyEpubTheme(view, undefined, undefined, book.format === 'cbz')
 
-          const toc = view.book?.toc ?? []
+          const toc = (view.book?.toc ?? []).map((item, index) =>
+            book.format === 'cbz'
+              ? {
+                  ...item,
+                  label: i18n.t('reader.searchPage', { page: index + 1 }),
+                }
+              : item,
+          )
           onTocReadyRef.current?.(toc)
+          const initialComicIndex =
+            book.format === 'cbz' && toc.length > 0
+              ? Math.min(
+                  toc.length - 1,
+                  Math.max(
+                    0,
+                    Math.round(
+                      ((saved?.progress_percent ?? 0) / 100) *
+                        (toc.length - 1),
+                    ),
+                  ),
+                )
+              : -1
           onLocationLabelRef.current(
-            view.book?.metadata?.title ?? book.title,
+            book.format === 'cbz'
+              ? (toc[initialComicIndex]?.label ?? book.title)
+              : (view.book?.metadata?.title ?? book.title),
           )
 
           if (typeof saved?.progress_percent === 'number') {
@@ -350,7 +375,12 @@ export const EpubReader = forwardRef<ReaderNavigationHandle, EpubReaderProps>(
               label: detail.tocItem?.label,
             }
             onProgressRef.current(fraction * 100)
-            if (detail.tocItem?.label) {
+            if (book.format === 'cbz') {
+              const page = toc.find(
+                (item) => item.href === detail.tocItem?.href,
+              )
+              if (page) onLocationLabelRef.current(page.label)
+            } else if (detail.tocItem?.label) {
               onLocationLabelRef.current(detail.tocItem.label)
             }
             saveProgressRef.current({
@@ -383,7 +413,7 @@ export const EpubReader = forwardRef<ReaderNavigationHandle, EpubReaderProps>(
         viewRef.current = null
         host?.replaceChildren()
       }
-    }, [book.id, book.title, fileUrl, loadProgress])
+    }, [book.id, book.title, book.format, fileUrl, loadProgress])
 
     useEffect(() => {
       if (!viewReady) return
@@ -423,8 +453,15 @@ export const EpubReader = forwardRef<ReaderNavigationHandle, EpubReaderProps>(
 
     useEffect(() => {
       if (!viewReady) return
-      applyEpubTheme(viewRef.current, theme)
-    }, [theme, viewReady])
+      applyEpubTheme(
+        viewRef.current,
+        theme,
+        getReaderTypography(
+          useAppStore.getState().settings,
+        ),
+        book.format === 'cbz',
+      )
+    }, [theme, viewReady, fontFamily, lineHeight, paragraphSpacing, book.format])
 
     useEffect(() => {
       const root = hostRef.current
