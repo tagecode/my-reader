@@ -4,6 +4,8 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   Loader2Icon,
+  MaximizeIcon,
+  MoveHorizontalIcon,
   ZoomInIcon,
   ZoomOutIcon,
 } from 'lucide-react'
@@ -29,12 +31,73 @@ import type {
   ReaderNavigationHandle,
   ReaderSearchHit,
   ReaderSearchOptions,
+  TocItem,
 } from '@/types/reader-navigation'
 
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+interface PdfOutlineItem {
+  title: string
+  dest: string | unknown[] | null
+  items?: PdfOutlineItem[]
+}
+
+async function resolveOutlinePage(
+  pdf: pdfjs.PDFDocumentProxy,
+  dest: string | unknown[] | null,
+): Promise<number | null> {
+  let target = dest
+  if (typeof target === 'string') {
+    try {
+      target = await pdf.getDestination(target)
+    } catch {
+      return null
+    }
+  }
+  if (!Array.isArray(target) || target.length === 0) return null
+  const ref = target[0]
+  if (typeof ref === 'number') return ref + 1
+  if (ref && typeof ref === 'object') {
+    try {
+      const index = await pdf.getPageIndex(
+        ref as Parameters<typeof pdf.getPageIndex>[0],
+      )
+      return index + 1
+    } catch {
+      return null
+    }
+  }
+  return null
+}
+
+async function outlineToToc(pdf: pdfjs.PDFDocumentProxy): Promise<TocItem[]> {
+  const outline = (await pdf.getOutline()) as PdfOutlineItem[] | null
+  if (!outline) return []
+  const build = async (
+    items: PdfOutlineItem[],
+  ): Promise<TocItem[]> => {
+    const result: TocItem[] = []
+    for (const item of items) {
+      const page = await resolveOutlinePage(pdf, item.dest)
+      const children = item.items?.length ? await build(item.items) : undefined
+      if (page) {
+        result.push({
+          label: item.title?.trim() || `Page ${page}`,
+          href: `pdf:${page}`,
+          page,
+          subitems: children,
+        })
+      } else if (children?.length) {
+        result.push(...children)
+      }
+    }
+    return result
+  }
+  return build(outline)
 }
 
 function excerptAt(text: string, index: number, length: number): string {
@@ -54,6 +117,7 @@ interface PdfReaderProps {
   onLocationLabel: (label: string) => void
   onBack?: () => void
   onReady?: () => void
+  onTocReady?: (toc: TocItem[]) => void
 }
 
 export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
@@ -64,6 +128,7 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
       onLocationLabel,
       onBack,
       onReady,
+      onTocReady,
     },
     ref,
   ) {
@@ -87,6 +152,7 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
 
   const [numPages, setNumPages] = useState(0)
   const [scale, setScale] = useState(1.2)
+  const [fitMode, setFitMode] = useState<'custom' | 'width' | 'page'>('custom')
   const [pageInput, setPageInput] = useState('1')
   const [docLoading, setDocLoading] = useState(true)
   const [docReady, setDocReady] = useState(false)
@@ -380,6 +446,11 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
         pdfRef.current = pdf
         setNumPages(pdf.numPages)
         onLocationLabel(t('reader.pdfTotalPages', { count: pdf.numPages }))
+        void outlineToToc(pdf)
+          .then((items) => {
+            if (!cancelled) onTocReady?.(items)
+          })
+          .catch(() => onTocReady?.([]))
 
         if (pdf.numPages === 0) {
           throw new Error(i18n.t('reader.pdfNoPages'))
@@ -440,7 +511,7 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
       pdfRef.current?.destroy()
       pdfRef.current = null
     }
-  }, [book.file_path, book.id, loadProgress, onLocationLabel, t])
+  }, [book.file_path, book.id, loadProgress, onLocationLabel, onTocReady, t])
 
   /** 文档解析完成后，在滚动容器已挂载到 DOM 再绘制页面 */
   useEffect(() => {
@@ -547,8 +618,48 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
   }, [docLoading, docReady, numPages, mountPage])
 
   const changeScale = (next: number) => {
+    setFitMode('custom')
     setScale(Math.min(2.5, Math.max(0.6, next)))
   }
+
+  const applyFit = useCallback(
+    async (mode: 'width' | 'page') => {
+      const pdf = pdfRef.current
+      const container = containerRef.current
+      if (!pdf || !container) return
+      const pageNumber = Math.min(
+        numPages || 1,
+        Math.max(1, getCurrentPage()),
+      )
+      try {
+        const page = await pdf.getPage(pageNumber)
+        const base = page.getViewport({ scale: 1 })
+        const widthScale = (container.clientWidth - 64) / base.width
+        const pageScale = Math.min(
+          widthScale,
+          (container.clientHeight - 64) / base.height,
+        )
+        const next = Math.min(2.5, Math.max(0.6, mode === 'width' ? widthScale : pageScale))
+        setFitMode(mode)
+        setScale(Math.round(next * 100) / 100)
+      } catch {
+        /* keep the current scale */
+      }
+    },
+    [getCurrentPage, numPages],
+  )
+
+  useEffect(() => {
+    if (fitMode === 'custom') return
+    const onResize = () => {
+      window.clearTimeout(scaleDebounceRef.current ?? undefined)
+      scaleDebounceRef.current = setTimeout(() => {
+        void applyFit(fitMode)
+      }, 160)
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [applyFit, fitMode])
 
   const goToPage = useCallback(
     async (target: number) => {
@@ -682,9 +793,11 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
         }
         if (
           typeof position.scrollTop === 'number' &&
+          position.scrollTop > 0 &&
           containerRef.current
         ) {
-          containerRef.current.scrollTop = position.scrollTop
+          // goToPage 已把目标页对齐到顶部，这里只叠加页内偏移
+          containerRef.current.scrollTop += position.scrollTop
           updateProgressFromScroll()
         }
       },
@@ -783,6 +896,49 @@ export const PdfReader = forwardRef<ReaderNavigationHandle, PdfReaderProps>(
             onClick={() => changeScale(scale + 0.1)}
           >
             <ZoomInIcon className="size-4" strokeWidth={1.8} />
+          </Button>
+        </div>
+
+        <span aria-hidden className="h-5 w-px bg-border/70" />
+
+        <div className="flex items-center gap-0.5 rounded-lg bg-muted/50 p-0.5">
+          <Button
+            data-testid="pdf-fit-width"
+            size="icon"
+            variant="ghost"
+            className={`size-7 rounded-md ${fitMode === 'width' ? 'bg-card text-foreground shadow-xs' : ''}`}
+            disabled={docLoading}
+            aria-label={t('reader.fitWidth')}
+            title={t('reader.fitWidth')}
+            aria-pressed={fitMode === 'width'}
+            onClick={() => void applyFit('width')}
+          >
+            <MoveHorizontalIcon className="size-4" strokeWidth={1.8} />
+          </Button>
+          <Button
+            data-testid="pdf-fit-page"
+            size="icon"
+            variant="ghost"
+            className={`size-7 rounded-md ${fitMode === 'page' ? 'bg-card text-foreground shadow-xs' : ''}`}
+            disabled={docLoading}
+            aria-label={t('reader.fitPage')}
+            title={t('reader.fitPage')}
+            aria-pressed={fitMode === 'page'}
+            onClick={() => void applyFit('page')}
+          >
+            <MaximizeIcon className="size-4" strokeWidth={1.8} />
+          </Button>
+          <Button
+            data-testid="pdf-actual-size"
+            size="sm"
+            variant="ghost"
+            className={`h-7 rounded-md px-1.5 text-[10px] ${fitMode === 'custom' && Math.abs(scale - 1) < 0.001 ? 'bg-card text-foreground shadow-xs' : ''}`}
+            disabled={docLoading}
+            aria-label={t('reader.actualSize')}
+            title={t('reader.actualSize')}
+            onClick={() => changeScale(1)}
+          >
+            1:1
           </Button>
         </div>
 

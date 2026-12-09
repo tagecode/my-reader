@@ -40,6 +40,60 @@ const TAB_ICONS = {
   data: DatabaseIcon,
 } as const
 
+function ReadingStatsCard() {
+  const { t } = useTranslation()
+  const [stats, setStats] = useState<{
+    totalSeconds: number
+    todaySeconds: number
+    activeDays: number
+    finishedBooks: number
+  } | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    void window.electronAPI?.getReadingStats().then((next) => {
+      if (!cancelled && next) setStats(next)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  if (!stats) return null
+
+  const duration = (seconds: number) => {
+    const hours = Math.floor(seconds / 3600)
+    const minutes = Math.round((seconds % 3600) / 60)
+    if (hours === 0) return t('settings.statsMinutes', { minutes })
+    return t('settings.statsHoursMinutes', { hours, minutes })
+  }
+
+  const items = [
+    { id: 'stats-total', label: t('settings.statsTotal'), value: duration(stats.totalSeconds) },
+    { id: 'stats-today', label: t('settings.statsToday'), value: duration(stats.todaySeconds) },
+    { id: 'stats-days', label: t('settings.statsDays'), value: String(stats.activeDays) },
+    { id: 'stats-finished', label: t('settings.statsFinished'), value: String(stats.finishedBooks) },
+  ]
+
+  return (
+    <Card>
+      <CardContent className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-4">
+        {items.map((item) => (
+          <div key={item.id} className="flex flex-col gap-1">
+            <span className="text-[11px] text-muted-foreground">{item.label}</span>
+            <span
+              data-testid={item.id}
+              className="font-serif text-[19px] font-semibold tabular-nums"
+            >
+              {item.value}
+            </span>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  )
+}
+
 function SettingsSectionHeading({
   title,
   description,
@@ -548,6 +602,13 @@ export function SettingsPage() {
                   onPersist={persist}
                   onReset={handleReset}
                 />
+              </section>
+              <section>
+                <SettingsSectionHeading
+                  title={t('settings.readingStatsTitle')}
+                  description={t('settings.readingStatsDescription')}
+                />
+                <ReadingStatsCard />
               </section>
             </TabsContent>
 

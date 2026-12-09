@@ -110,4 +110,21 @@ test.describe('PDF reading', () => {
     }).toContain('Page 3')
     await expect(zoomLabel()).toHaveText('120%')
   })
+
+  test('navigates the PDF outline and switches fit modes', async () => {
+    await page.getByTestId('reader-sidebar').click()
+    await expect(page.getByTestId('sidebar-tab-toc')).toBeVisible()
+    await page.getByText('Chapter One', { exact: true }).click()
+    await expect(page.getByTestId('pdf-page-input')).toHaveValue('1')
+
+    await page.getByTestId('pdf-fit-page').click()
+    await expect(page.getByTestId('pdf-fit-page')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect.poll(() => zoomLabel().innerText()).not.toBe('120%')
+
+    await page.getByTestId('pdf-actual-size').click()
+    await expect(zoomLabel()).toHaveText('100%')
+  })
 })
