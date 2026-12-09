@@ -1,5 +1,5 @@
 import { BookOpenIcon } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { WindowControls } from '@/components/layout/WindowControls'
 import { EpubReader } from '@/components/reader/EpubReader'
@@ -77,6 +77,22 @@ function ReaderContent({ bookId }: { bookId: string }) {
   const [showSidebar, setShowSidebar] = useState(false)
   const [sidebarTab, setSidebarTab] = useState<ReaderSidebarTab>('bookmarks')
   const [toc, setToc] = useState<TocItem[]>([])
+  const activeTocHref = useMemo(() => {
+    const exact = toc.find((item) => item.label === locationLabel)
+    if (exact) return exact.href
+    if (book?.format !== 'pdf') return undefined
+    const currentPage = Number(locationLabel.match(/\d+/)?.[0] ?? 0)
+    if (!currentPage) return undefined
+    const flatten = (items: TocItem[]): TocItem[] =>
+      items.flatMap((item) => [
+        item,
+        ...(item.subitems ? flatten(item.subitems) : []),
+      ])
+    const candidate = flatten(toc)
+      .filter((item) => item.page && item.page <= currentPage)
+      .sort((a, b) => (b.page ?? 0) - (a.page ?? 0))[0]
+    return candidate?.href
+  }, [book?.format, toc, locationLabel])
   const [readerReady, setReaderReady] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchHits, setSearchHits] = useState<ReaderSearchHit[]>([])
@@ -91,7 +107,7 @@ function ReaderContent({ bookId }: { bookId: string }) {
     removeBookmark,
   } = useBookmarks(bookId)
 
-  const showToc = book?.format === 'epub' && toc.length > 0
+  const showToc = toc.length > 0
 
   const handleBack = useCallback(() => {
     setCurrentBookId(null)
@@ -101,17 +117,12 @@ function ReaderContent({ bookId }: { bookId: string }) {
   const handleToggleSidebar = useCallback(() => {
     setShowSettings(false)
     setShowSidebar((open) => {
-      if (
-        !open &&
-        sidebarTab !== 'search' &&
-        book?.format === 'epub' &&
-        toc.length > 0
-      ) {
+      if (!open && sidebarTab !== 'search' && toc.length > 0) {
         setSidebarTab('toc')
       }
       return !open
     })
-  }, [book?.format, sidebarTab, toc.length])
+  }, [sidebarTab, toc.length])
 
   const handleOpenSearch = useCallback(() => {
     setShowSettings(false)
@@ -223,9 +234,28 @@ function ReaderContent({ bookId }: { bookId: string }) {
     setSidebarTab('bookmarks')
   }, [addBookmark, locationLabel, progressPercent, t])
 
-  const handleTocSelect = useCallback(async (href: string) => {
-    await navRef.current?.goToBookmark({ format: 'epub', href })
-  }, [])
+  const handleTocSelect = useCallback(
+    async (href: string) => {
+      if (book?.format === 'txt' && href.startsWith('txt:')) {
+        const firstByte = Number(href.slice(4))
+        if (!Number.isFinite(firstByte)) return
+        await navRef.current?.goToBookmark({
+          format: 'txt',
+          firstByte,
+          scrollTop: 0,
+        })
+        return
+      }
+      if (book?.format === 'pdf' && href.startsWith('pdf:')) {
+        const page = Number(href.slice(4))
+        if (!Number.isFinite(page)) return
+        await navRef.current?.goToBookmark({ format: 'pdf', page, scrollTop: 0 })
+        return
+      }
+      await navRef.current?.goToBookmark({ format: book?.format ?? 'epub', href })
+    },
+    [book?.format],
+  )
 
   const handleBookmarkSelect = useCallback(async (bookmark: Bookmark) => {
     const position = parseBookmarkPosition(bookmark.position)
@@ -349,6 +379,7 @@ function ReaderContent({ bookId }: { bookId: string }) {
             <ReaderSidebar
               toc={toc}
               showToc={showToc}
+              activeTocHref={activeTocHref}
               activeTab={sidebarTab}
               onTabChange={setSidebarTab}
               bookmarks={bookmarks}
@@ -390,6 +421,8 @@ function ReaderContent({ bookId }: { bookId: string }) {
               fontSize={fontSize}
               readingWidth={readingWidth}
               onProgress={setProgressPercent}
+              onLocationLabel={setLocationLabel}
+              onTocReady={setToc}
               onBack={handleBack}
               onReady={handleReaderReady}
             />

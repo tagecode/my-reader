@@ -45,6 +45,12 @@ const api = {
     input: { title: string; author: string | null; description: string | null },
   ) => ipcRenderer.invoke('books:updateMetadata', bookId, input),
   listTags: () => ipcRenderer.invoke('books:listTags'),
+  getBookReaderSettings: (bookId: string) =>
+    ipcRenderer.invoke('books:getReaderSettings', bookId),
+  setBookReaderSettings: (bookId: string, settings: Record<string, string>) =>
+    ipcRenderer.invoke('books:setReaderSettings', bookId, settings),
+  clearBookReaderSettings: (bookId: string) =>
+    ipcRenderer.invoke('books:clearReaderSettings', bookId),
   setBookTags: (bookId: string, names: string[]) =>
     ipcRenderer.invoke('books:setTags', bookId, names),
   renameTag: (tagId: string, name: string) =>
@@ -70,6 +76,13 @@ const api = {
   ) => ipcRenderer.invoke('bookmarks:create', bookId, label, position, progressPercent),
   removeBookmark: (id: string) =>
     ipcRenderer.invoke('bookmarks:remove', id) as Promise<boolean>,
+  searchLibrary: (query: string, limit?: number) =>
+    ipcRenderer.invoke('search:query', query, limit),
+  getSearchStatus: () => ipcRenderer.invoke('search:status'),
+  ensureSearchIndex: () => ipcRenderer.invoke('search:ensureIndex'),
+  addReadingTime: (bookId: string, seconds: number) =>
+    ipcRenderer.invoke('stats:addReadingTime', bookId, seconds),
+  getReadingStats: () => ipcRenderer.invoke('stats:get'),
   getSettings: () => ipcRenderer.invoke('settings:getAll'),
   setSetting: (key: string, value: string) =>
     ipcRenderer.invoke('settings:set', key, value),
@@ -107,6 +120,12 @@ const api = {
       totalBytes: number
       hasMore: boolean
     }>,
+  getTxtToc: (filePath: string, encoding: string) =>
+    ipcRenderer.invoke('txt:getToc', filePath, encoding) as Promise<{
+      title: string
+      byteOffset: number
+      line: number
+    }[]>,
   readTxt: (filePath: string, encoding: string) =>
     ipcRenderer.invoke('txt:read', filePath, encoding) as Promise<{
       text: string

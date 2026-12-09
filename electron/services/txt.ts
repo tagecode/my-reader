@@ -149,6 +149,127 @@ export async function readTxtFile(
   }
 }
 
+export interface TxtChapter {
+  title: string
+  byteOffset: number
+  line: number
+}
+
+const TXT_TOC_FULL_SCAN_BYTES = 16 * 1024 * 1024
+const TXT_TOC_LIMIT = 2000
+const TXT_CHAPTER_TITLE_MAX = 64
+
+/** 判断一行是否是章节标题。刻意保守：只认常见标题格式，避免把正文首行误判。 */
+export function isTxtChapterTitle(raw: string): boolean {
+  const title = raw.replace(/\r$/, '').trim()
+  if (!title || title.length > TXT_CHAPTER_TITLE_MAX) return false
+  if (/[。！？!?；;，,]$/.test(title)) return false
+
+  if (
+    /^第\s*[0-9０-９〇零一二三四五六七八九十百千万两]+\s*[章节回卷部篇集]\s*[：:、.．\-—]?\s*\S/.test(
+      title,
+    )
+  ) {
+    // 必须有分隔符或标题内容，避免命中“第一章讲述了……”这类正文句子
+    return /[：:、.．\-—\s]/.test(
+      title.slice(title.search(/[章节回卷部篇集]/) + 1),
+    ) || /^第\s*[0-9０-９〇零一二三四五六七八九十百千万两]+\s*[章节回卷部篇集]$/.test(title)
+  }
+  if (/^第\s*[0-9０-９〇零一二三四五六七八九十百千万两]+\s*[章节回卷部篇集]$/.test(title)) {
+    return true
+  }
+  if (
+    /^(序章|序言|楔子|引子|前言|后记|尾声|终章|番外)(?:\s*[：:、.．\-—]\s*|\s+)?\S{0,48}$/.test(
+      title,
+    )
+  ) {
+    return true
+  }
+  if (
+    /^(chapter|part|book)\s+[0-9ivxlcdm]+(?:\s*[：:、.．\-—]\s*|\s+)?.{0,60}$/i.test(
+      title,
+    )
+  ) {
+    return true
+  }
+  return false
+}
+
+function chapterByteLength(text: string, encoding: string): number {
+  try {
+    return iconv.encode(text, encoding as TxtEncoding).length
+  } catch {
+    return Buffer.byteLength(text, 'utf8')
+  }
+}
+
+function collectChapters(
+  text: string,
+  encoding: string,
+  absoluteStart: number,
+  lineBase: number,
+  chapters: TxtChapter[],
+): { bytes: number; lines: number } {
+  const lines = text.split('\n')
+  let bytes = 0
+  let line = lineBase
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const raw = lines[i]!
+    if (isTxtChapterTitle(raw) && chapters.length < TXT_TOC_LIMIT) {
+      chapters.push({
+        title: raw.replace(/\r$/, '').trim(),
+        byteOffset: absoluteStart + bytes,
+        line,
+      })
+    }
+    bytes += chapterByteLength(i === lines.length - 1 ? raw : `${raw}\n`, encoding)
+    if (i < lines.length - 1) line += 1
+  }
+
+  return { bytes, lines: lines.length }
+}
+
+/**
+ * 扫描 TXT 的章节标题。小文件一次性扫描；大文件按对齐块扫描。
+ * 返回的 byteOffset 是行首字节，可直接交给 readTxtChunk。
+ */
+export async function getTxtFileToc(
+  filePath: string,
+  encoding: string,
+  limit = TXT_TOC_LIMIT,
+): Promise<TxtChapter[]> {
+  const maxChapters = Math.max(1, Math.min(limit, TXT_TOC_LIMIT))
+  const stat = await fs.stat(filePath)
+  const chapters: TxtChapter[] = []
+
+  if (stat.size <= TXT_TOC_FULL_SCAN_BYTES) {
+    const buffer = await fs.readFile(filePath)
+    const text = iconv.decode(buffer, encoding as TxtEncoding)
+    collectChapters(text, encoding, 0, 1, chapters)
+    return chapters.slice(0, maxChapters)
+  }
+
+  let offset = 0
+  let lineBase = 1
+  while (offset < stat.size && chapters.length < maxChapters) {
+    const chunk = await readTxtChunk(filePath, encoding, offset, TXT_CHUNK_BYTES)
+    if (!chunk.text) break
+    const scan = collectChapters(
+      chunk.text,
+      encoding,
+      chunk.byteOffset,
+      lineBase,
+      chapters,
+    )
+    lineBase += scan.lines > 1 ? chunk.text.split('\n').length - 1 : 0
+    offset = chunk.byteOffset + chunk.byteLength
+    if (!chunk.hasMore) break
+  }
+
+  return chapters.slice(0, maxChapters)
+}
+
 export interface TxtSearchHit {
   byteOffset: number
   line: number

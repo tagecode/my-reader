@@ -14,6 +14,7 @@ import {
   updateBookMetadata,
   type BookMetadataInput,
 } from '../db/books'
+import { addReadingTime, getReadingStats } from '../db/stats'
 import {
   createBookmark,
   listBookmarks,
@@ -23,22 +24,35 @@ import { readCoverBase64, removeCover, saveCover } from '../services/covers'
 import { getDbPath, initDatabase } from '../db/index'
 import { getProgress, saveProgress, touchLastRead, clearRecentReading } from '../db/progress'
 import {
+  clearBookReaderSettings,
+  getBookReaderSettings,
+  setBookReaderSettings,
+  type BookReaderSettings,
+} from '../db/book-settings'
+import {
   getAllSettings,
   resetSettings,
   setSetting,
 } from '../db/settings'
 import { importBooksFromPaths, importFolderFromPath } from '../services/import'
+import {
+  getSearchStatus,
+  indexMissingBooks,
+  removeBookFromSearchIndex,
+  searchLibrary,
+} from '../services/search-index'
 import { assertBookFileAccess } from '../services/book-access'
 import {
   detectTxtEncoding,
   getTxtFileInfo,
+  getTxtFileToc,
   readTxtChunk,
   readTxtFile,
   searchTxtFile,
 } from '../services/txt'
 import { toMyReaderUrl } from '../protocol'
 
-const SUPPORTED_EXTENSIONS = ['epub', 'txt', 'pdf']
+const SUPPORTED_EXTENSIONS = ['epub', 'txt', 'pdf', 'mobi', 'azw3', 'fb2', 'cbz']
 
 export function registerIpcHandlers(): void {
   initDatabase()
@@ -80,6 +94,7 @@ export function registerIpcHandlers(): void {
     if (book?.cover_path) {
       await removeCover(book.cover_path)
     }
+    removeBookFromSearchIndex(id)
     removeBook(id)
     return true
   })
@@ -194,6 +209,30 @@ export function registerIpcHandlers(): void {
     ok: deleteTag(id),
   }))
 
+  ipcMain.handle('books:getReaderSettings', (_event, id: string) =>
+    getBookReaderSettings(id),
+  )
+
+  ipcMain.handle(
+    'books:setReaderSettings',
+    (_event, id: string, settings: BookReaderSettings) => {
+      try {
+        return { ok: true as const, settings: setBookReaderSettings(id, settings) }
+      } catch (err) {
+        return {
+          ok: false as const,
+          error: err instanceof Error && err.message === 'BOOK_NOT_FOUND'
+            ? ('NOT_FOUND' as const)
+            : ('UNKNOWN' as const),
+        }
+      }
+    },
+  )
+
+  ipcMain.handle('books:clearReaderSettings', (_event, id: string) => {
+    clearBookReaderSettings(id)
+  })
+
   ipcMain.handle('books:readFile', async (_event, filePath: string) => {
     const buffer = await fs.readFile(assertBookFileAccess(filePath))
     return buffer.toString('base64')
@@ -250,6 +289,12 @@ export function registerIpcHandlers(): void {
   )
 
   ipcMain.handle(
+    'txt:getToc',
+    (_event, filePath: string, encoding: string) =>
+      getTxtFileToc(assertBookFileAccess(filePath), encoding),
+  )
+
+  ipcMain.handle(
     'txt:search',
     (
       _event,
@@ -289,6 +334,19 @@ export function registerIpcHandlers(): void {
   })
 
   ipcMain.handle('settings:reset', () => resetSettings())
+
+  ipcMain.handle('stats:addReadingTime', (_event, bookId: string, seconds: number) => {
+    addReadingTime(bookId, seconds)
+    return { ok: true }
+  })
+
+  ipcMain.handle('stats:get', () => getReadingStats())
+
+  ipcMain.handle('search:query', (_event, query: string, limit?: number) =>
+    searchLibrary(query, limit),
+  )
+  ipcMain.handle('search:status', () => getSearchStatus())
+  ipcMain.handle('search:ensureIndex', () => indexMissingBooks())
 
   ipcMain.handle('bookmarks:list', (_event, bookId: string) =>
     listBookmarks(bookId),

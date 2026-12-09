@@ -97,3 +97,28 @@ export function isDefaultLibraryFilters(state: {
     !state.libraryTagFilter
   )
 }
+
+export interface LibrarySearchHit {
+  bookId: string
+  title: string
+  author: string | null
+  format: 'epub' | 'txt' | 'pdf'
+  location: {
+    format: 'epub' | 'txt' | 'pdf'
+    href?: string
+    page?: number
+    firstByte?: number
+    scrollTop?: number
+  }
+  label: string
+  snippet: string
+}
+
+export interface LibrarySearchStatus {
+  total: number
+  indexed: number
+  indexing: number
+  chunks: number
+  rows: number
+  errors: string[]
+}

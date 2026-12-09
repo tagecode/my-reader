@@ -24,6 +24,7 @@ export type ReaderSidebarTab = 'toc' | 'bookmarks' | 'search'
 interface ReaderSidebarProps {
   toc: TocItem[]
   showToc: boolean
+  activeTocHref?: string
   activeTab: ReaderSidebarTab
   onTabChange: (tab: ReaderSidebarTab) => void
   bookmarks: Bookmark[]
@@ -64,6 +65,7 @@ function HighlightedExcerpt({ text, query }: { text: string; query: string }): R
 export function ReaderSidebar({
   toc,
   showToc,
+  activeTocHref,
   activeTab,
   onTabChange,
   bookmarks,
@@ -168,7 +170,12 @@ export function ReaderSidebar({
             )}
             <div className="min-h-0 flex-1">
               {toc.length > 0 ? (
-                <TocTree items={toc} onSelect={onTocSelect} searchQuery={tocQuery} />
+                <TocTree
+                  items={toc}
+                  onSelect={onTocSelect}
+                  searchQuery={tocQuery}
+                  activeHref={activeTocHref}
+                />
               ) : (
                 <p className="px-2 py-6 text-center text-[13px] text-muted-foreground">
                   {t('reader.tocEmpty')}

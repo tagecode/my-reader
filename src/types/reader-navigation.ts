@@ -45,5 +45,7 @@ export interface ReaderNavigationHandle {
 export interface TocItem {
   label: string
   href: string
+  /** 1-based PDF page when the item comes from a PDF outline. */
+  page?: number
   subitems?: TocItem[]
 }

@@ -1,6 +1,7 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { cn } from '@/lib/utils'
 import { filterFlatToc, flattenToc } from '@/lib/toc-utils'
 import type { TocItem } from '@/types/reader-navigation'
 
@@ -8,11 +9,17 @@ interface TocTreeProps {
   items: TocItem[]
   onSelect: (href: string) => void
   searchQuery?: string
+  activeHref?: string
 }
 
 const ROW_HEIGHT = 28
 
-export function TocTree({ items, onSelect, searchQuery = '' }: TocTreeProps) {
+export function TocTree({
+  items,
+  onSelect,
+  searchQuery = '',
+  activeHref,
+}: TocTreeProps) {
   const { t } = useTranslation()
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -50,7 +57,12 @@ export function TocTree({ items, onSelect, searchQuery = '' }: TocTreeProps) {
             <button
               key={item.key}
               type="button"
-              className="absolute left-0 w-full truncate rounded py-1 text-left text-sm hover:bg-accent"
+              className={cn(
+                'absolute left-0 w-full truncate rounded py-1 text-left text-sm transition-colors hover:bg-accent',
+                activeHref === item.href &&
+                  'bg-primary-soft font-medium text-primary hover:bg-primary-soft',
+              )}
+              aria-current={activeHref === item.href ? 'location' : undefined}
               style={{
                 height: `${virtualRow.size}px`,
                 transform: `translateY(${virtualRow.start}px)`,

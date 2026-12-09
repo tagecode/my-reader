@@ -23,6 +23,26 @@ export function writeTxtFixture(
   return filePath
 }
 
+/** 带中文章节标题的 TXT，用于验证 TXT 自动目录与章节书签。 */
+export function writeChapteredTxtFixture(
+  dir: string,
+  name = 'e2e-chapters.txt',
+): string {
+  const chapterTitles = ['第一章 初见', '第二章 远行', '第三章 归途']
+  const sections = chapterTitles.map((title) => {
+    const body = Array.from(
+      { length: 24 },
+      (_, i) =>
+        `${title} 第 ${i + 1} 段。这是一段用于滚动和章节定位的正文内容。`,
+    ).join('\n\n')
+    return `${title}\n\n${body}`
+  })
+  const text = `夜航测试\n\n${sections.join('\n\n')}\n`
+  const filePath = path.join(dir, name)
+  fs.writeFileSync(filePath, text, 'utf8')
+  return filePath
+}
+
 /** GBK 编码的中文 TXT，用于验证编码自动识别与手动切换。 */
 export function writeGbkTxtFixture(
   dir: string,
@@ -168,7 +188,11 @@ export function writePdfFixture(
   }
 
   // 对象编号：1 Catalog、2 Pages、3 Font，之后每页占用两个对象
-  objects[1] = '<< /Type /Catalog /Pages 2 0 R >>'
+  const outlineBase = 3 + pageCount * 2
+  const firstOutline = outlineBase + 1
+  const secondOutline = outlineBase + 2
+  const outlinesObj = outlineBase + 3
+  objects[1] = `<< /Type /Catalog /Pages 2 0 R /Outlines ${outlinesObj} 0 R >>`
   objects[2] = ''
   objects[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'
 
@@ -184,6 +208,15 @@ export function writePdfFixture(
   objects[2] = `<< /Type /Pages /Kids [${pageObjects
     .map((n) => `${n} 0 R`)
     .join(' ')}] /Count ${pageCount} >>`
+
+  objects[firstOutline] =
+    `<< /Title (Chapter One) /Parent ${outlinesObj} 0 R /Next ${secondOutline} 0 R ` +
+    `/Dest [${pageObjects[0]} 0 R /Fit] >>`
+  objects[secondOutline] =
+    `<< /Title (Chapter Three) /Parent ${outlinesObj} 0 R /Prev ${firstOutline} 0 R ` +
+    `/Dest [${pageObjects[pageObjects.length - 1]} 0 R /Fit] >>`
+  objects[outlinesObj] =
+    `<< /Type /Outlines /First ${firstOutline} 0 R /Last ${secondOutline} 0 R /Count 2 >>`
 
   // objects 是稀疏数组且从 1 开始，length 恰好等于「最大对象号 + 1」
   const total = objects.length
@@ -208,5 +241,46 @@ export function writePdfFixture(
 
   const filePath = path.join(dir, name)
   fs.writeFileSync(filePath, Buffer.from(pdf, 'latin1'))
+  return filePath
+}
+
+export function writeFb2Fixture(
+  dir: string,
+  name = 'e2e-sample.fb2',
+): string {
+  const filePath = path.join(dir, name)
+  const xml = `<?xml version="1.0" encoding="utf-8"?>
+<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0">
+  <description>
+    <title-info>
+      <book-title>FB2 Sample</book-title>
+      <author><first-name>Test</first-name><last-name>Author</last-name></author>
+    </title-info>
+  </description>
+  <body>
+    <section>
+      <title><p>Chapter One</p></title>
+      <p>FB2 chapter body text.</p>
+    </section>
+  </body>
+</FictionBook>`
+  fs.writeFileSync(filePath, xml, 'utf8')
+  return filePath
+}
+
+const ONE_PIXEL_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=',
+  'base64',
+)
+
+export async function writeCbzFixture(
+  dir: string,
+  name = 'e2e-sample.cbz',
+): Promise<string> {
+  const filePath = path.join(dir, name)
+  const zip = new JSZip()
+  zip.file('page-001.png', ONE_PIXEL_PNG)
+  zip.file('page-002.png', ONE_PIXEL_PNG)
+  fs.writeFileSync(filePath, await zip.generateAsync({ type: 'nodebuffer' }))
   return filePath
 }

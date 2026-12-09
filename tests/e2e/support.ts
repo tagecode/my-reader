@@ -121,6 +121,10 @@ export interface E2EBridge {
     hasMore: boolean
   }>
   detectTxtEncoding(filePath: string): Promise<string>
+  getTxtToc(
+    filePath: string,
+    encoding: string,
+  ): Promise<{ title: string; byteOffset: number; line: number }[]>
   getUpdateStatus(): Promise<E2EUpdateStatus>
   checkForUpdates(): Promise<E2EUpdateStatus>
 }

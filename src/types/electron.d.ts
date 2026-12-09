@@ -30,7 +30,7 @@ export interface Book {
   author: string | null
   description: string | null
   tags: Tag[]
-  format: 'epub' | 'txt' | 'pdf'
+  format: 'epub' | 'txt' | 'pdf' | 'mobi' | 'azw3' | 'fb2' | 'cbz'
   file_path: string
   file_size: number
   cover_path: string | null

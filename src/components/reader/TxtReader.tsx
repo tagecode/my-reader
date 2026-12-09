@@ -11,6 +11,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import i18n from '@/lib/i18n'
 import { PageError, PageLoading } from '@/components/ui/page-state'
+import { readerFontStack, type ReaderFontFamily } from '@/lib/reader-typography'
 import { useReadingProgress } from '@/hooks/useReadingProgress'
 import { TXT_ENCODINGS } from '@/lib/txt-encoding'
 import type { Book } from '@/types/electron'
@@ -19,15 +20,20 @@ import type {
   ReaderNavigationHandle,
   ReaderSearchHit,
   ReaderSearchOptions,
+  TocItem,
 } from '@/types/reader-navigation'
 
 interface TxtReaderProps {
   book: Book
   fontSize: number
   readingWidth: number
+  fontFamily?: ReaderFontFamily
+  lineHeight?: number
   onProgress: (percent: number) => void
   onBack?: () => void
   onReady?: () => void
+  onTocReady?: (toc: TocItem[]) => void
+  onLocationLabel?: (label: string) => void
 }
 
 interface TxtSegment {
@@ -40,6 +46,12 @@ interface TxtSavedPosition {
   encoding?: string
   scrollTop?: number
   firstByte?: number
+}
+
+interface TxtChapter {
+  title: string
+  byteOffset: number
+  line: number
 }
 
 const MAX_SEGMENTS = 8
@@ -91,9 +103,13 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
       book,
       fontSize,
       readingWidth,
+      fontFamily = 'serif',
+      lineHeight = 1.85,
       onProgress,
       onBack,
       onReady,
+      onTocReady,
+      onLocationLabel,
     },
     ref,
   ) {
@@ -106,8 +122,11 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
   const scrollAdjustRef = useRef(0)
   const viewportFilledRef = useRef(false)
   const pendingSearchScrollRef = useRef(false)
+  const tocRequestRef = useRef(0)
+  const lastLocationRef = useRef<string | null>(null)
 
   const [segments, setSegments] = useState<TxtSegment[]>([])
+  const [chapters, setChapters] = useState<TxtChapter[]>([])
   const [encoding, setEncoding] = useState('UTF-8')
   const [totalBytes, setTotalBytes] = useState(0)
   const [chunkBytes, setChunkBytes] = useState(512 * 1024)
@@ -119,7 +138,7 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
 
   const { loadProgress, saveProgress } = useReadingProgress(book.id)
 
-  const computeProgress = useCallback(() => {
+  const computeReadByte = useCallback(() => {
     if (segments.length === 0 || totalBytes === 0) return 0
     const el = scrollRef.current
     if (!el) return 0
@@ -128,21 +147,67 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
     const loadedEnd = last.byteOffset + last.byteLength
     const maxScroll = el.scrollHeight - el.clientHeight
 
-    if (maxScroll <= 0) {
-      if (first === 0 && loadedEnd >= totalBytes) return 100
-      return Math.min(100, (loadedEnd / totalBytes) * 100)
-    }
-
+    // 内容不足一屏时没有可滚动距离，视口起点就是当前阅读位置
+    if (maxScroll <= 0) return first
     const ratio = el.scrollTop / maxScroll
-    const readByte = first + (loadedEnd - first) * ratio
-    return Math.min(100, (readByte / totalBytes) * 100)
+    return Math.min(totalBytes, first + (loadedEnd - first) * ratio)
   }, [segments, totalBytes])
+
+  const computeProgress = useCallback(() => {
+    const readByte = computeReadByte()
+    if (readByte === 0 || totalBytes === 0) return 0
+    return Math.min(100, (readByte / totalBytes) * 100)
+  }, [computeReadByte, totalBytes])
+
+  const loadToc = useCallback(
+    async (enc: string) => {
+      if (!window.electronAPI) return
+      const requestId = ++tocRequestRef.current
+      try {
+        const items = await window.electronAPI.getTxtToc(book.file_path, enc)
+        if (tocRequestRef.current !== requestId) return
+        setChapters(items)
+        onTocReady?.(
+          items.map((chapter) => ({
+            label: chapter.title,
+            href: `txt:${chapter.byteOffset}`,
+          })),
+        )
+      } catch {
+        if (tocRequestRef.current !== requestId) return
+        setChapters([])
+        onTocReady?.([])
+      }
+    },
+    [book.file_path, onTocReady],
+  )
+
+  const chapterAtByte = useCallback(
+    (byteOffset: number) => {
+      let current: TxtChapter | null = null
+      for (const chapter of chapters) {
+        if (chapter.byteOffset > byteOffset) break
+        current = chapter
+      }
+      return current
+    },
+    [chapters],
+  )
+
+  const syncLocation = useCallback(() => {
+    const chapter = chapterAtByte(computeReadByte())
+    const label = chapter?.title ?? ''
+    if (label === lastLocationRef.current) return
+    lastLocationRef.current = label
+    onLocationLabel?.(label)
+  }, [chapterAtByte, computeReadByte, onLocationLabel])
 
   const saveScrollProgress = useCallback(() => {
     const el = scrollRef.current
     if (!el || segments.length === 0) return
     const percent = computeProgress()
     onProgress(percent)
+    syncLocation()
     saveProgress({
       position: {
         encoding,
@@ -151,7 +216,14 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
       },
       progressPercent: percent,
     })
-  }, [computeProgress, encoding, onProgress, saveProgress, segments])
+  }, [
+    computeProgress,
+    encoding,
+    onProgress,
+    saveProgress,
+    segments,
+    syncLocation,
+  ])
 
   const fetchChunk = useCallback(
     async (enc: string, byteOffset: number, size: number) => {
@@ -212,7 +284,8 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
       const info = await window.electronAPI.getTxtInfo(book.file_path)
       setTotalBytes(info.totalBytes)
       setChunkBytes(info.chunkBytes)
-      const useChunks = info.totalBytes > info.chunkBytes
+      // 从章节/书签位置进入时也走分块模式，保证内容从目标字节开始且可向上补读
+      const useChunks = info.totalBytes > info.chunkBytes || startByte > 0
       setChunked(useChunks)
 
       if (!useChunks) {
@@ -344,16 +417,19 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
   const reloadWithEncoding = useCallback(
     async (enc: string) => {
       setEncoding(enc)
+      setChapters([])
+      onTocReady?.([])
       setLoading(true)
       try {
         await bootstrap(enc, 0, 0)
+        void loadToc(enc)
       } catch (err) {
         setError(err instanceof Error ? err.message : i18n.t('reader.txtReadFailed'))
       } finally {
         setLoading(false)
       }
     },
-    [bootstrap],
+    [bootstrap, loadToc, onTocReady],
   )
 
   useImperativeHandle(
@@ -364,6 +440,7 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
         if (!el || segments.length === 0) return null
         return {
           format: 'txt',
+          label: chapterAtByte(computeReadByte())?.title,
           encoding,
           firstByte: segments[0]!.byteOffset,
           scrollTop: el.scrollTop,
@@ -371,7 +448,10 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
       },
       goToBookmark: async (position: BookmarkPosition) => {
         const enc = position.encoding ?? encoding
-        setEncoding(enc)
+        if (enc !== encoding) {
+          setEncoding(enc)
+          void loadToc(enc)
+        }
         setLoading(true)
         try {
           await bootstrap(enc, position.firstByte ?? 0, position.scrollTop ?? 0)
@@ -435,7 +515,16 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
         setHighlightQuery('')
       },
     }),
-    [bootstrap, book.file_path, encoding, segments, t],
+    [
+      bootstrap,
+      book.file_path,
+      chapterAtByte,
+      computeReadByte,
+      encoding,
+      loadToc,
+      segments,
+      t,
+    ],
   )
 
   useEffect(() => {
@@ -453,6 +542,7 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
           enc = await window.electronAPI.detectTxtEncoding(book.file_path)
         }
         setEncoding(enc)
+        void loadToc(enc)
         await bootstrap(enc, pos.firstByte ?? 0, pos.scrollTop ?? 0)
       } catch (err) {
         setError(err instanceof Error ? err.message : i18n.t('reader.txtReadFailed'))
@@ -461,7 +551,19 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
       }
     }
     void init()
-  }, [book.file_path, bootstrap, loadProgress])
+  }, [book.file_path, bootstrap, loadProgress, loadToc])
+
+  useEffect(() => {
+    if (loading || segments.length === 0) return
+    syncLocation()
+  }, [chapters, loading, segments.length, syncLocation])
+
+  useEffect(
+    () => () => {
+      tocRequestRef.current += 1
+    },
+    [],
+  )
 
   useEffect(() => {
     if (!pendingSearchScrollRef.current || loading) return
@@ -654,7 +756,7 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
             </button>
           ))}
         </div>
-        {chunked && (
+        {chunked && totalBytes > chunkBytes && (
           <span className="ml-auto text-[10.5px] text-muted-foreground">
             {t('reader.txtChunked', { size: formatBytes(totalBytes) })}
             {loadingEdge === 'next' && t('reader.txtLoadingNext')}
@@ -672,10 +774,12 @@ export const TxtReader = forwardRef<ReaderNavigationHandle, TxtReaderProps>(
       >
         <pre
           data-testid="txt-content"
-          className="mx-auto whitespace-pre-wrap font-serif leading-[1.92] tracking-[0.006em] text-foreground wrap-break-word"
+          className="mx-auto whitespace-pre-wrap tracking-[0.006em] text-foreground wrap-break-word"
           style={{
             fontSize: `${fontSize}px`,
+            lineHeight,
             maxWidth: `${readingWidth}px`,
+            fontFamily: readerFontStack(fontFamily),
           }}
         >
           {segments.map((seg) => (
