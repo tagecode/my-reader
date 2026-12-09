@@ -23,6 +23,7 @@ import { StatusMessage } from '@/components/ui/status-message'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { changeAppLocale } from '@/lib/i18n/change-locale'
 import type { LocalePreference } from '@/lib/i18n/locale'
+import { readerFontStack, type ReaderFontFamily } from '@/lib/reader-typography'
 import { cn } from '@/lib/utils'
 import { useAppStore, type LibraryView } from '@/stores/app-store'
 
@@ -66,9 +67,19 @@ function ReadingSettingsForm({
   const { t } = useTranslation()
   const [fontSize, setFontSize] = useState(settings.fontSize ?? '18')
   const [readingWidth, setReadingWidth] = useState(settings.readingWidth ?? '720')
+  const [fontFamily, setFontFamily] = useState<ReaderFontFamily>(
+    settings.fontFamily === 'sans' ? 'sans' : 'serif',
+  )
+  const [lineHeight, setLineHeight] = useState(settings.lineHeight ?? '1.85')
+  const [paragraphSpacing, setParagraphSpacing] = useState(
+    settings.paragraphSpacing ?? '0.8',
+  )
+  const [pageMargin, setPageMargin] = useState(settings.pageMargin ?? '0')
 
   const previewSize = Number(fontSize) || 18
   const previewWidth = Math.min(Number(readingWidth) || 720, 560)
+  const previewLineHeight = Number(lineHeight) || 1.85
+  const previewParagraphSpacing = Number(paragraphSpacing) || 0
 
   return (
     <Card className="overflow-hidden">
@@ -121,13 +132,99 @@ function ReadingSettingsForm({
           </div>
         </div>
 
+        <div className="flex flex-col gap-2">
+          <Label>{t('settings.fontFamilyLabel')}</Label>
+          <div className="grid max-w-[320px] grid-cols-2 gap-1.5 rounded-lg bg-muted/50 p-1">
+            {(
+              [
+                ['serif', t('reader.fontSerif')],
+                ['sans', t('reader.fontSans')],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                data-testid={`font-family-${value}`}
+                aria-pressed={fontFamily === value}
+                onClick={() => setFontFamily(value)}
+                className={cn(
+                  'rounded-md px-2 py-1.5 text-[12px] transition-colors',
+                  fontFamily === value
+                    ? 'bg-card font-medium shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+                style={{ fontFamily: readerFontStack(value) }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="lineHeight">{t('settings.lineHeightLabel')}</Label>
+            <Input
+              id="lineHeight"
+              data-testid="line-height-input"
+              type="number"
+              min={1.3}
+              max={2.4}
+              step={0.05}
+              className="tabular-nums"
+              value={lineHeight}
+              onChange={(e) => setLineHeight(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="paragraphSpacing">
+              {t('settings.paragraphSpacingLabel')}
+            </Label>
+            <Input
+              id="paragraphSpacing"
+              data-testid="paragraph-spacing-input"
+              type="number"
+              min={0}
+              max={2}
+              step={0.1}
+              className="tabular-nums"
+              value={paragraphSpacing}
+              onChange={(e) => setParagraphSpacing(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="pageMargin">{t('settings.pageMarginLabel')}</Label>
+            <Input
+              id="pageMargin"
+              data-testid="page-margin-input"
+              type="number"
+              min={0}
+              max={64}
+              step={4}
+              className="tabular-nums"
+              value={pageMargin}
+              onChange={(e) => setPageMargin(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <p className="-mt-1 text-[11px] text-muted-foreground">
+          {t('settings.typographyHint')}
+        </p>
+
         <div className="rounded-xl border border-border/60 bg-muted/25 p-4">
           <p className="mb-2 text-[10px] font-medium tracking-[0.14em] text-muted-foreground uppercase">
             {t('settings.previewLabel')}
           </p>
           <p
-            className="mx-auto font-serif leading-[1.85] text-foreground/90"
-            style={{ fontSize: `${Math.min(Math.max(previewSize, 12), 28)}px`, maxWidth: previewWidth }}
+            className="mx-auto text-foreground/90"
+            style={{
+              fontSize: `${Math.min(Math.max(previewSize, 12), 28)}px`,
+              maxWidth: previewWidth,
+              fontFamily: readerFontStack(fontFamily),
+              lineHeight: previewLineHeight,
+              marginBottom: `${previewParagraphSpacing}em`,
+            }}
           >
             {t('settings.previewText')}
           </p>
@@ -137,7 +234,16 @@ function ReadingSettingsForm({
           <Button
             data-testid="save-reading"
             className="w-fit"
-            onClick={() => void onPersist({ fontSize, readingWidth })}
+            onClick={() =>
+              void onPersist({
+                fontSize,
+                readingWidth,
+                fontFamily,
+                lineHeight,
+                paragraphSpacing,
+                pageMargin,
+              })
+            }
           >
             {t('settings.saveReading')}
           </Button>
@@ -167,7 +273,7 @@ function ThemeSettings({
   return (
     <Card>
       <CardContent className="p-4">
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid max-w-[560px] grid-cols-2 gap-2.5">
           <ThemePreviewCard
             tone="light"
             label={t('reader.dayMode')}
@@ -175,10 +281,22 @@ function ThemeSettings({
             onClick={() => void onThemeChange('light')}
           />
           <ThemePreviewCard
+            tone="sepia"
+            label={t('reader.sepiaMode')}
+            active={theme === 'sepia'}
+            onClick={() => void onThemeChange('sepia')}
+          />
+          <ThemePreviewCard
             tone="dark"
             label={t('reader.nightMode')}
             active={theme === 'dark'}
             onClick={() => void onThemeChange('dark')}
+          />
+          <ThemePreviewCard
+            tone="black"
+            label={t('reader.blackMode')}
+            active={theme === 'black'}
+            onClick={() => void onThemeChange('black')}
           />
         </div>
       </CardContent>

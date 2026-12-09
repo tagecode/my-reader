@@ -8,7 +8,12 @@ import {
 import { useTranslation } from 'react-i18next'
 import { PageLoading } from '@/components/ui/page-state'
 import i18n from '@/lib/i18n'
-import { buildEpubReaderStyles, type ReaderTheme } from '@/lib/epub-reader-styles'
+import {
+  buildComicReaderStyles,
+  buildEpubReaderStyles,
+  type ReaderTheme,
+} from '@/lib/epub-reader-styles'
+import { getReaderTypography, type ReaderTypography } from '@/lib/reader-typography'
 import { useReadingProgress } from '@/hooks/useReadingProgress'
 import { useAppStore } from '@/stores/app-store'
 import type { Book } from '@/types/electron'
@@ -27,6 +32,8 @@ const EPUB_LARGE_FILE_BYTES = 4 * 1024 * 1024
 const EPUB_SLOW_HINT_MS = 4000
 
 interface FoliateRenderer {
+  remove?: () => void
+  setAttribute?: (name: string, value: string) => void
   setStyles?: (styles: string) => void
   getContents?: () => Array<{
     overlayer?: { element?: SVGElement }
@@ -34,12 +41,16 @@ interface FoliateRenderer {
 }
 
 interface FoliateViewElement extends HTMLElement {
-  open: (url: string) => Promise<void>
+  open: (target: string | unknown) => Promise<void>
   init: (opts: { lastLocation?: unknown; showTextStart?: boolean }) => Promise<void>
   goTo: (target: unknown) => Promise<void>
   next: (distance?: number) => Promise<void>
   prev: (distance?: number) => Promise<void>
-  book?: { toc?: TocItem[]; metadata?: { title?: string } }
+  book?: {
+    toc?: TocItem[]
+    metadata?: { title?: string }
+    rendition?: { layout?: string; spread?: string }
+  }
   renderer?: FoliateRenderer
   search?: (opts: { query: string }) => AsyncGenerator<
     | { progress?: number }
@@ -78,11 +89,20 @@ function styleSearchOverlay(view: FoliateViewElement | null) {
   }
 }
 
-function applyEpubTheme(view: FoliateViewElement | null, theme?: ReaderTheme) {
-  const resolved =
-    theme ??
-    ((useAppStore.getState().settings.theme ?? 'light') as ReaderTheme)
-  view?.renderer?.setStyles?.(buildEpubReaderStyles(resolved))
+function applyEpubTheme(
+  view: FoliateViewElement | null,
+  theme?: ReaderTheme,
+  typography?: ReaderTypography,
+  comic = false,
+) {
+  const settings = useAppStore.getState().settings
+  const resolved = theme ?? ((settings.theme ?? 'light') as ReaderTheme)
+  const resolvedTypography = typography ?? getReaderTypography(settings)
+  view?.renderer?.setStyles?.(
+    comic
+      ? buildComicReaderStyles()
+      : buildEpubReaderStyles(resolved, resolvedTypography),
+  )
 }
 
 interface EpubReaderProps {
@@ -273,6 +293,17 @@ export const EpubReader = forwardRef<ReaderNavigationHandle, EpubReaderProps>(
           await view.open(fileUrl)
           if (cancelled) return
 
+          if (book.format === 'cbz') {
+            const comic = view.book as {
+              rendition?: { layout?: string; spread?: string }
+            } | null
+            if (comic?.rendition) comic.rendition.spread = 'none'
+            view.renderer?.remove?.()
+            await view.open(view.book)
+            if (cancelled) return
+            view.renderer?.setAttribute?.('zoom', 'fit-page')
+          }
+
           const saved = await loadProgress()
           if (cancelled) return
 
@@ -310,7 +341,7 @@ export const EpubReader = forwardRef<ReaderNavigationHandle, EpubReaderProps>(
             const detail = e.detail as {
               fraction?: number
               cfi?: string
-              tocItem?: { label?: string }
+              tocItem?: { label?: string; href?: string }
             }
             const fraction = detail.fraction ?? 0
             lastLocationRef.current = {

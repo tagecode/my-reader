@@ -9,6 +9,7 @@ import {
   type ReaderSidebarTab,
 } from '@/components/reader/ReaderSidebar'
 import { ReaderSettingsPanel } from '@/components/reader/ReaderSettingsPanel'
+import { getReaderTypography } from '@/lib/reader-typography'
 import { ReaderToolbar } from '@/components/reader/ReaderToolbar'
 import { TxtReader } from '@/components/reader/TxtReader'
 import { PageError, PageLoading } from '@/components/ui/page-state'
@@ -24,6 +25,14 @@ import type {
 } from '@/types/reader-navigation'
 
 type LoadState = 'loading' | 'ready' | 'error'
+
+const FOLIATE_FORMATS = new Set<Book['format']>([
+  'epub',
+  'mobi',
+  'azw3',
+  'fb2',
+  'cbz',
+])
 
 function patchSetting(key: string, value: string) {
   useAppStore.setState((state) => ({
@@ -56,14 +65,35 @@ function ReaderShell({ children }: { children: React.ReactNode }) {
   )
 }
 
+type ReaderSettingKey =
+  | 'fontSize'
+  | 'readingWidth'
+  | 'fontFamily'
+  | 'lineHeight'
+  | 'paragraphSpacing'
+  | 'pageMargin'
+
+type BookReaderSettings = Partial<Record<ReaderSettingKey, string>>
+
 function ReaderContent({ bookId }: { bookId: string }) {
   const { t } = useTranslation()
-  const settings = useAppStore((s) => s.settings)
+  const globalSettings = useAppStore((s) => s.settings)
   const setPage = useAppStore((s) => s.setPage)
   const setCurrentBookId = useAppStore((s) => s.setCurrentBookId)
+  const pendingReaderJump = useAppStore((s) => s.pendingReaderJump)
+  const setPendingReaderJump = useAppStore((s) => s.setPendingReaderJump)
+  const [bookSettings, setBookSettings] = useState<BookReaderSettings | null>(
+    null,
+  )
 
+  const settings = useMemo(
+    () => (bookSettings ? { ...globalSettings, ...bookSettings } : globalSettings),
+    [bookSettings, globalSettings],
+  )
   const fontSize = Number(settings.fontSize ?? 18)
   const readingWidth = Number(settings.readingWidth ?? 720)
+  const typography = getReaderTypography(settings)
+  const customTypography = bookSettings !== null
 
   const navRef = useRef<ReaderNavigationHandle>(null)
 
@@ -100,6 +130,34 @@ function ReaderContent({ bookId }: { bookId: string }) {
   const [searchError, setSearchError] = useState<string | null>(null)
   const [activeSearchId, setActiveSearchId] = useState<string | null>(null)
 
+  useEffect(() => {
+    if (!bookId) return
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      void window.electronAPI?.addReadingTime(bookId, 30)
+    }, 30_000)
+    return () => window.clearInterval(timer)
+  }, [bookId])
+
+  useEffect(() => {
+    const pending = pendingReaderJump
+    if (!readerReady || !pending || pending.bookId !== bookId) return
+    let cancelled = false
+    void (async () => {
+      const nav = navRef.current
+      if (!nav) return
+      await nav.goToBookmark(pending.position)
+      // 阅读器挂载后的进度恢复可能晚于首次跳转，稍后再落一次目标位置
+      await new Promise((resolve) => window.setTimeout(resolve, 220))
+      if (!cancelled) await nav.goToBookmark(pending.position)
+    })().finally(() => {
+      if (!cancelled) setPendingReaderJump(null)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [bookId, pendingReaderJump, readerReady, setPendingReaderJump])
+
   const {
     bookmarks,
     loading: bookmarksLoading,
@@ -134,6 +192,39 @@ function ReaderContent({ bookId }: { bookId: string }) {
     setShowSidebar(false)
     setShowSettings((open) => !open)
   }, [])
+
+  const patchReaderSetting = useCallback(
+    (key: ReaderSettingKey, value: string) => {
+      if (bookSettings) {
+        setBookSettings((prev) => {
+          const next = { ...(prev ?? {}), [key]: value }
+          void window.electronAPI?.setBookReaderSettings(bookId, next)
+          return next
+        })
+        return
+      }
+      patchSetting(key, value)
+    },
+    [bookId, bookSettings],
+  )
+
+  const handleToggleCustomTypography = useCallback(() => {
+    if (bookSettings) {
+      setBookSettings(null)
+      void window.electronAPI?.clearBookReaderSettings(bookId)
+      return
+    }
+    const initial: BookReaderSettings = {
+      fontSize: String(fontSize),
+      readingWidth: String(readingWidth),
+      fontFamily: typography.fontFamily,
+      lineHeight: String(typography.lineHeight),
+      paragraphSpacing: String(typography.paragraphSpacing),
+      pageMargin: String(typography.pageMargin),
+    }
+    setBookSettings(initial)
+    void window.electronAPI?.setBookReaderSettings(bookId, initial)
+  }, [bookId, bookSettings, fontSize, readingWidth, typography])
 
   const closePanels = useCallback(() => {
     setShowSidebar(false)
@@ -286,14 +377,17 @@ function ReaderContent({ bookId }: { bookId: string }) {
         }
 
         setBook(b)
+        const stored = await window.electronAPI?.getBookReaderSettings(bookId)
+        if (cancelled) return
+        setBookSettings(stored ?? null)
         setProgressPercent(b.progress_percent ?? 0)
         setToc([])
         setReaderReady(false)
         setShowSidebar(false)
-        setSidebarTab(b.format === 'epub' ? 'toc' : 'bookmarks')
+        setSidebarTab(FOLIATE_FORMATS.has(b.format) ? 'toc' : 'bookmarks')
         void window.electronAPI.touchLastRead(bookId)
 
-        if (b.format === 'epub') {
+        if (FOLIATE_FORMATS.has(b.format)) {
           const url = await window.electronAPI.toFileUrl(b.file_path)
           if (cancelled) return
           if (!url) {
@@ -399,8 +493,11 @@ function ReaderContent({ bookId }: { bookId: string }) {
           </div>
         )}
 
-        <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-          {book.format === 'epub' && fileUrl && (
+        <div
+          className="relative flex min-w-0 flex-1 flex-col overflow-hidden"
+          style={{ padding: typography.pageMargin }}
+        >
+          {FOLIATE_FORMATS.has(book.format) && fileUrl && (
             <EpubReader
               ref={navRef}
               book={book}
@@ -442,11 +539,28 @@ function ReaderContent({ bookId }: { bookId: string }) {
         {showSettings && (
           <div className="z-20 flex shrink-0 animate-slide-in-right shadow-xl">
             <ReaderSettingsPanel
+              format={book.format}
               fontSize={fontSize}
               readingWidth={readingWidth}
-              onFontSizeChange={(v) => patchSetting('fontSize', String(v))}
+              fontFamily={typography.fontFamily}
+              lineHeight={typography.lineHeight}
+              paragraphSpacing={typography.paragraphSpacing}
+              pageMargin={typography.pageMargin}
+              customTypography={customTypography}
+              onToggleCustomTypography={handleToggleCustomTypography}
+              onFontSizeChange={(v) => patchReaderSetting('fontSize', String(v))}
               onReadingWidthChange={(v) =>
-                patchSetting('readingWidth', String(v))
+                patchReaderSetting('readingWidth', String(v))
+              }
+              onFontFamilyChange={(v) => patchReaderSetting('fontFamily', v)}
+              onLineHeightChange={(v) =>
+                patchReaderSetting('lineHeight', String(v))
+              }
+              onParagraphSpacingChange={(v) =>
+                patchReaderSetting('paragraphSpacing', String(v))
+              }
+              onPageMarginChange={(v) =>
+                patchReaderSetting('pageMargin', String(v))
               }
               onClose={closePanels}
             />

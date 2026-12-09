@@ -1,11 +1,48 @@
 import { MoonIcon, SunIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
+export type ThemeTone = 'light' | 'sepia' | 'dark' | 'black'
+
 interface ThemePreviewCardProps {
-  tone: 'light' | 'dark'
+  tone: ThemeTone
   label: string
   active: boolean
   onClick: () => void
+}
+
+const PALETTES: Record<
+  ThemeTone,
+  {
+    shell: string
+    line: string
+    softLine: string
+    dot: string
+  }
+> = {
+  light: {
+    shell: 'border-[#e6d8c7] bg-[#fbf5ec]',
+    line: 'bg-[#c9b7a3]',
+    softLine: 'bg-[#ddcdbb]',
+    dot: 'bg-[#a3552f]',
+  },
+  sepia: {
+    shell: 'border-[#dcc6a4] bg-[#efe0c6]',
+    line: 'bg-[#b39467]',
+    softLine: 'bg-[#cdb58f]',
+    dot: 'bg-[#9a532f]',
+  },
+  dark: {
+    shell: 'border-[#4a3a31] bg-[#2c221d]',
+    line: 'bg-[#6d5a4d]',
+    softLine: 'bg-[#54443a]',
+    dot: 'bg-[#d08a5e]',
+  },
+  black: {
+    shell: 'border-[#35302c] bg-[#11100f]',
+    line: 'bg-[#5b534c]',
+    softLine: 'bg-[#3a3531]',
+    dot: 'bg-[#c4794f]',
+  },
 }
 
 export function ThemePreviewCard({
@@ -14,6 +51,9 @@ export function ThemePreviewCard({
   active,
   onClick,
 }: ThemePreviewCardProps) {
+  const palette = PALETTES[tone]
+  const isNight = tone === 'dark' || tone === 'black'
+
   return (
     <button
       type="button"
@@ -30,41 +70,24 @@ export function ThemePreviewCard({
       <span
         className={cn(
           'relative flex h-14 w-full flex-col justify-center gap-1 overflow-hidden rounded-lg border px-2.5',
-          tone === 'light'
-            ? 'border-[#e6d8c7] bg-[#fbf5ec]'
-            : 'border-[#4a3a31] bg-[#2c221d]',
+          palette.shell,
         )}
       >
-        <span
-          className={cn(
-            'h-1 w-3/4 rounded-full',
-            tone === 'light' ? 'bg-[#c9b7a3]' : 'bg-[#6d5a4d]',
-          )}
-        />
-        <span
-          className={cn(
-            'h-1 w-full rounded-full',
-            tone === 'light' ? 'bg-[#ddcdbb]' : 'bg-[#54443a]',
-          )}
-        />
-        <span
-          className={cn(
-            'h-1 w-2/3 rounded-full',
-            tone === 'light' ? 'bg-[#ddcdbb]' : 'bg-[#54443a]',
-          )}
-        />
+        <span className={cn('h-1 w-3/4 rounded-full', palette.line)} />
+        <span className={cn('h-1 w-full rounded-full', palette.softLine)} />
+        <span className={cn('h-1 w-2/3 rounded-full', palette.softLine)} />
         <span
           className={cn(
             'absolute right-1.5 bottom-1.5 size-1.5 rounded-full',
-            tone === 'light' ? 'bg-[#a3552f]' : 'bg-[#d08a5e]',
+            palette.dot,
           )}
         />
       </span>
       <span className="flex items-center gap-1 px-0.5 text-[11px] font-medium">
-        {tone === 'light' ? (
-          <SunIcon className="size-3 text-muted-foreground" strokeWidth={1.8} />
-        ) : (
+        {isNight ? (
           <MoonIcon className="size-3 text-muted-foreground" strokeWidth={1.8} />
+        ) : (
+          <SunIcon className="size-3 text-muted-foreground" strokeWidth={1.8} />
         )}
         {label}
       </span>

@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { changeAppLocale } from '@/lib/i18n/change-locale'
 import i18n from '@/lib/i18n'
 import type { Book, TagWithCount } from '@/types/electron'
+import type { BookmarkPosition } from '@/types/reader-navigation'
 import {
   buildListBooksQuery,
   parseLibraryFormatFilter,
@@ -41,6 +42,7 @@ interface AppState {
   tags: TagWithCount[]
   recentBooks: Book[]
   currentBookId: string | null
+  pendingReaderJump: { bookId: string; position: BookmarkPosition } | null
   searchQuery: string
   loading: boolean
   importing: boolean
@@ -54,6 +56,9 @@ interface AppState {
   setLibraryTagFilter: (tagId: string) => Promise<void>
   setSearchQuery: (query: string) => void
   setCurrentBookId: (id: string | null) => void
+  setPendingReaderJump: (
+    jump: { bookId: string; position: BookmarkPosition } | null,
+  ) => void
   setLoading: (loading: boolean) => void
   setImporting: (importing: boolean) => void
   setError: (error: string | null) => void
@@ -79,6 +84,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   tags: [],
   recentBooks: [],
   currentBookId: null,
+  pendingReaderJump: null,
   searchQuery: '',
   loading: false,
   importing: false,
@@ -119,17 +125,16 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
   setSearchQuery: (query) => set({ searchQuery: query }),
   setCurrentBookId: (id) => set({ currentBookId: id }),
+  setPendingReaderJump: (jump) => set({ pendingReaderJump: jump }),
   setLoading: (loading) => set({ loading }),
   setImporting: (importing) => set({ importing }),
   setError: (error) => set({ error }),
 
   applyTheme: (theme) => {
     const root = document.documentElement
-    if (theme === 'dark') {
-      root.classList.add('dark')
-    } else {
-      root.classList.remove('dark')
-    }
+    const isDark = theme === 'dark' || theme === 'black'
+    root.classList.toggle('dark', isDark)
+    root.dataset.theme = theme
   },
 
   loadSettings: async () => {
