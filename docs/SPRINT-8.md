@@ -1,5 +1,7 @@
 # Sprint 8：打包、安全与验收
 
+> **历史文档**：Sprint 8 完成于 v0.3.0，下方 v0.3.0/v0.2.0/v0.1.0 检查项仅作归档。**当前验收基线为 v0.5.0**，以 [`docs/MVP-ACCEPTANCE-CHECKLIST.md`](MVP-ACCEPTANCE-CHECKLIST.md) 与 [`docs/TESTING.md`](TESTING.md) 为准。
+
 ## 图标资源
 
 源图：`build/icon-source.png`（完整品牌图，含下方「摸鱼阅读器」文案）
@@ -42,7 +44,18 @@ pnpm dist:linux    # Linux AppImage
 - 受控访问：IPC 文件读取与 `myreader://` 均只允许 `books` 表中已入库的路径（`electron/services/book-access.ts`），越权返回 `BOOK_ACCESS_DENIED`
 - IPC 白名单见 `electron/ipc/handlers.ts`（书籍、进度、设置、TXT/PDF 读取）
 
-## MVP 验收清单（§6）
+## v0.5.0 发布检查（当前）
+
+- [x] 版本号 `0.5.0`，CHANGELOG 归档 `2026-12-09`，Release body 与 `#050---2026-12-09` 链接一致
+- [x] 发布前回归：单元 **49 passed** / 集成 **26 passed** / E2E **43 passed + 2 skipped**；`typecheck` / `build` 通过；`lint` 0 errors（1 个已知 TanStack Virtual 警告）
+- [x] `scripts/check-release-version.mjs` 在 `GITHUB_REF=refs/tags/v0.5.0` 下通过
+- [x] 打 tag `v0.5.0`，Release workflow `48101891957` 五平台构建成功
+- [x] Release 产出 12 个二进制产物：macOS arm64/x64 dmg+zip、Windows x64 setup/portable/blockmap、Linux amd64/arm64 AppImage+deb、`latest.yml`
+- [x] 已确认 `latest.yml` 版本为 `0.5.0`，Windows 安装版自动更新元数据完整
+- [x] 不签名、不公证的发行策略已记录在 `docs/KNOWN-ISSUES.md` 与 README
+- [ ] 真实安装包上的人工验收：按 `docs/MVP-ACCEPTANCE-CHECKLIST.md` 执行（安装、真实书籍、大文件、系统拖拽、文件关联、升级迁移）
+
+## v0.3.0 MVP 验收清单（历史）
 
 自动化：
 - `pnpm test:mvp`（主进程/数据层，10 通过 / 5 部分 / 0 失败）
@@ -65,7 +78,7 @@ pnpm dist:linux    # Linux AppImage
 | ACC-011 | 数据仅存本机 | 自动化通过 | `test:mvp` |
 | ACC-012 | 界面语言：简中/繁中/英文；默认跟随系统；设置可切换；未支持系统语言时显示英文 | 自动化通过 | `test:mvp` + `test:e2e`（切换与 `lang`） |
 
-### v0.3.0 发布检查（非 ACC 编号）
+### v0.3.0 发布检查（历史归档）
 
 - [x] 版本号 `0.3.0`、CHANGELOG 归档（2026-12-06）
 - [x] 本机回归：`pnpm typecheck` / `pnpm lint` / `pnpm test:mvp`（10 通过 / 5 部分 / 0 失败）/ `pnpm test:e2e`（8 通过）

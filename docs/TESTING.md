@@ -2,6 +2,16 @@
 
 本项目使用 [Playwright](https://playwright.dev/) 承担三层测试：纯逻辑单元测试、Electron 主进程/数据库集成测试、真实 Electron 界面的 E2E 测试。三层共用一份配置与工具，`pnpm test:e2e` 启动的也是打包产物所用的同一个 Electron 主进程。
 
+## 当前基线（v0.5.0，2026-12-09）
+
+| 层级 | 数量 | 结果 |
+|------|------|------|
+| 单元 `tests/unit` | 49 | **49 passed** |
+| 集成 `tests/integration` | 26 | **26 passed** |
+| E2E `tests/e2e` | 45 | **43 passed / 2 skipped**（`packaged`、`portable` 需要发布产物/便携环境） |
+
+验收结论见 [`docs/MVP-ACCEPTANCE-CHECKLIST.md`](MVP-ACCEPTANCE-CHECKLIST.md)，发布状态见 [`docs/MVP.md` §6](MVP.md)。
+
 ## 命令
 
 | 命令 | 范围 | 说明 |
@@ -34,6 +44,9 @@ Playwright 配置在 `playwright.config.ts`，三个 project 分别对应三个�
 - 进度：百分比夹取 0–100、position 往返、`touchLastRead` / `clearRecentReading`
 - 书签：创建、倒序列表、删除、删书级联
 - 设置：默认值、跨重启持久化、重置
+- 元数据与标签：简介写入与搜索、空白标题校验、标签去重/计数/筛选/重命名冲突/删除级联
+- 文件夹导入：递归扫描、隐藏文件跳过、重复错误码、非文件夹错误
+- TXT 搜索：编码、行号、字节偏移、结果上限
 
 每个测试用独立的临时 `MYREADER_TEST_DATA` 目录，结束后删除。
 
