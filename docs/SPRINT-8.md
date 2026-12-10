@@ -49,9 +49,10 @@ pnpm dist:linux    # Linux AppImage
 - [x] 版本号 `0.6.0`，CHANGELOG 归档 `2026-12-10`，Release body 与 `#060---2026-12-10` 链接一致
 - [x] 发布前回归：单元 **60 passed** / 集成 **38 passed** / E2E **54 passed + 2 skipped**；`typecheck` / `build` 通过；`lint` 0 errors（1 个已知 TanStack Virtual 警告）
 - [x] `scripts/check-release-version.mjs` 在 `GITHUB_REF=refs/tags/v0.6.0` 下通过
-- [ ] 打 tag `v0.6.0`，Release workflow 五平台构建成功
-- [ ] Release 产出 macOS arm64/x64、Windows x64、Linux amd64/arm64 产物与 `latest.yml`
-- [ ] 确认真实安装包人工验收；按 `docs/MVP-ACCEPTANCE-CHECKLIST.md` 执行
+- [x] 打 tag `v0.6.0`，Release workflow `48558254642` 五平台构建成功
+- [x] Release 产出 12 个二进制产物：macOS arm64/x64 dmg+zip、Windows x64 setup/portable/blockmap、Linux amd64/arm64 AppImage+deb、`latest.yml`
+- [x] 已确认 `latest.yml` 版本为 `0.6.0`，Windows 安装版自动更新元数据完整
+- [ ] 真实安装包上的人工验收：按 `docs/MVP-ACCEPTANCE-CHECKLIST.md` 执行（安装、真实书籍、大文件、系统拖拽、文件关联、升级迁移）
 
 ## v0.5.0 发布检查（历史）
 
