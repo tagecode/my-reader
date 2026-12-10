@@ -49,9 +49,9 @@ pnpm dist:linux    # Linux AppImage
 - [x] 版本号 `0.6.1`，CHANGELOG 归档 `2026-12-10`，Release body 与 `#061---2026-12-10` 链接一致
 - [x] 发布前回归：单元 **62 passed** / 集成 **38 passed** / E2E **54 passed + 2 skipped**；`typecheck` / `build` 通过；`lint` 0 errors（1 个已知 TanStack Virtual 警告）
 - [x] `scripts/check-release-version.mjs` 在 `GITHUB_REF=refs/tags/v0.6.1` 下通过
-- [ ] 打 tag `v0.6.1`，Release workflow 五平台构建成功
-- [ ] Release 产出 `latest.yml` 并确认版本为 `0.6.1`
-- [ ] 真实安装包上的人工验收：按 `docs/MVP-ACCEPTANCE-CHECKLIST.md` 执行
+- [x] 打 tag `v0.6.1`，Release workflow `48565608690` 五平台构建成功
+- [x] Release 产出 12 个二进制产物与 `latest.yml`，版本确认为 `0.6.1`
+- [ ] 真实安装包上的人工验收：按 `docs/MVP-ACCEPTANCE-CHECKLIST.md` 执行（安装、PDF 目录、Windows 全库搜索）
 
 ## v0.6.0 发布检查（历史）
 
