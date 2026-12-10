@@ -40,10 +40,10 @@ test.afterAll(async () => {
 test('indexes every book and reports progress', async () => {
   await page.evaluate(() => window.electronAPI.ensureSearchIndex())
   const status = await page.evaluate(() => window.electronAPI.getSearchStatus())
+  expect(status.errors, JSON.stringify(status)).toEqual([])
   expect(status.total).toBe(3)
   expect(status.indexed).toBe(3)
   expect(status.indexing).toBe(0)
-  expect(status.errors).toEqual([])
 })
 
 test('finds Chinese text in TXT and returns a jumpable byte offset', async () => {

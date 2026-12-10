@@ -52,7 +52,7 @@ test('adds a bookmark from the toolbar and shows it in the sidebar', async () =>
 
 test('adds a second bookmark and removes one', async () => {
   // 先关掉遮罩，再滚动到中间位置新增第二个书签
-  const close = page.getByRole('button', { name: 'Close' })
+  const close = page.getByRole('button', { name: 'Close', exact: true })
   if (await close.isVisible()) await close.click()
 
   const scroll = page.getByTestId('txt-scroll')

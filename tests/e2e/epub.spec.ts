@@ -79,7 +79,7 @@ test.describe('EPUB reading', () => {
 
     const before = await progress()
     // 侧栏打开时正文上方有半透明遮罩，先关闭侧栏再用键盘翻页
-    await page.getByRole('button', { name: 'Close' }).click()
+    await page.getByRole('button', { name: 'Close', exact: true }).click()
     await page.keyboard.press('ArrowRight')
     await expect.poll(progress, { timeout: 15_000 }).toBeGreaterThan(before)
   })

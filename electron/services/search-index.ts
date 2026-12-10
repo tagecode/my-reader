@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
-import { createRequire } from 'node:module'
 import path from 'node:path'
 import iconv from 'iconv-lite'
 import JSZip from 'jszip'
@@ -11,16 +10,7 @@ import { buildFtsMatch, makeSnippet, tokenizeForIndex } from './search-tokens'
 
 const MAX_TEXT_BYTES = 64 * 1024 * 1024
 const CHUNK_CHARS = 1800
-const require = createRequire(import.meta.url)
-
-/** PDF 文本提取同样需要 CMap/标准字体，否则 pdf.js 会在 dev 终端刷警告。 */
-function getPdfjsAssetUrls(): { cMapUrl: string; standardFontDataUrl: string } {
-  const root = path.dirname(require.resolve('pdfjs-dist/package.json'))
-  return {
-    cMapUrl: `${path.join(root, 'cmaps')}${path.sep}`,
-    standardFontDataUrl: `${path.join(root, 'standard_fonts')}${path.sep}`,
-  }
-}
+import { getPdfjsAssetUrls } from './pdf-assets'
 
 interface IndexedBookRow {
   id: string

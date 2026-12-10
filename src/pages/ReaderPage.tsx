@@ -534,6 +534,7 @@ function ReaderContent({ bookId }: { bookId: string }) {
               onLocationLabel={setLocationLabel}
               onBack={handleBack}
               onReady={handleReaderReady}
+              onTocReady={setToc}
             />
           )}
         </div>
