@@ -3,7 +3,7 @@
 **English** | [简体中文](README.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.6.0-green.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.6.1-green.svg)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey.svg)](#supported-platforms)
 
 A cross-platform, **local-first** desktop e-book reader. Supports EPUB, MOBI, AZW3, FB2, CBZ, TXT, and PDF. Your library and reading progress stay on your machine — no account, no cloud sync required.
@@ -158,8 +158,8 @@ my-reader/
 3. Create and push a matching git tag:
 
 ```bash
-git tag v0.6.0
-git push origin v0.6.0
+git tag v0.6.1
+git push origin v0.6.1
 ```
 
 Pushing a `v*` tag triggers the [Release workflow](.github/workflows/release.yml), which builds for macOS, Windows, and Linux and publishes to GitHub Releases.

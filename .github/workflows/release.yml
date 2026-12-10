@@ -132,16 +132,15 @@ jobs:
             artifacts/**/*.blockmap
           generate_release_notes: true
           body: |
-            全文搜索、完整排版与扩展格式。完整变更见 [CHANGELOG.md](https://github.com/tagecode/my-reader/blob/main/CHANGELOG.md#060---2026-12-10)。
+            v0.6.1 修复 0.6.0 的两个用户可见问题。完整变更见 [CHANGELOG.md](https://github.com/tagecode/my-reader/blob/main/CHANGELOG.md#061---2026-12-10)。
 
-            ## 亮点
+            ## 修复
 
-            - **TXT 章节识别**：自动识别「第X章 / 序章 / 番外」等标题生成目录，目录高亮当前章节，书签自动记录章节名
-            - **全库全文搜索**：SQLite FTS5 本地索引，跨书检索 TXT / EPUB / PDF，中文按单字 + 二元词组分词，结果直达章节、页码或位置
-            - **完整排版与四套主题**：字体族、字号、行距、段距、页边距，日间 / 羊皮纸 / 夜间 / 纯黑主题，并可按书独立保存
-            - **PDF 大纲与阅读统计**：读取 PDF 内置书签生成目录，支持适合宽度 / 适合页面 / 原始大小；记录累计与今日阅读时长、阅读天数与读完书籍数
-            - **扩展格式**：新增 MOBI、AZW3、FB2、CBZ，支持目录、书签、书内搜索、排版主题与阅读进度；CBZ 按漫画单页居中显示
-            - 修复 PDF 后台索引在开发环境反复输出 PDF.js 字体资源缺失警告的问题
+            - **PDF 目录恢复**：修复 0.6.0 拆分提交时遗漏的 `onTocReady` 接线，PDF 侧栏重新显示内置大纲，可点击跳页并高亮当前章节。
+            - **Windows 全库搜索**：修复 PDF.js 工厂地址在 Windows 上使用反斜杠导致 PDF 全文索引整本失败的问题；现在 Windows 可正常索引 TXT / EPUB / PDF。
+            - **CI 稳定性**：修复 Linux 下窗口控制按钮与侧栏关闭按钮同名导致的测试定位冲突。
+
+            建议所有 0.6.0 用户升级，尤其是使用 PDF 目录或 Windows 全库搜索的用户。
 
             ## 安装说明
 

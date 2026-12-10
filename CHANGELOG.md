@@ -2,6 +2,14 @@
 
 本文件记录各版本的 notable 变更。版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.6.1] - 2026-12-10
+
+### 修复
+
+- 恢复 PDF 内置大纲：0.6.0 拆分提交时遗漏了 `onTocReady` 接线，导致 PDF 侧栏没有“目录”标签。
+- 修复 Windows 上 PDF 全文索引失败：PDF.js 工厂地址必须以 `/` 结尾，`path.sep` 的反斜杠会让索引整本跳过；现在统一转换为 POSIX 风格路径。
+- 修复 Linux CI 中窗口控制按钮与侧栏关闭按钮同名的定位冲突（测试改用精确匹配）。
+
 ## [0.6.0] - 2026-12-10
 
 ### 新增
@@ -77,6 +85,7 @@
 - **PDF 跳页与缩放重渲染并发** —— 缩放后立即跳页不再回退到页间；页码改为按页面实际位置判断
 - **缺失文件导入错误码** —— `ENOENT` / `EACCES` / `EISDIR` 统一映射为 `NOT_A_FILE`
 
+[0.6.1]: https://github.com/tagecode/my-reader/releases/tag/v0.6.1
 [0.6.0]: https://github.com/tagecode/my-reader/releases/tag/v0.6.0
 [0.5.0]: https://github.com/tagecode/my-reader/releases/tag/v0.5.0
 [0.4.0]: https://github.com/tagecode/my-reader/releases/tag/v0.4.0

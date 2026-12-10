@@ -1,6 +1,6 @@
 # Sprint 8：打包、安全与验收
 
-> **历史文档**：Sprint 8 完成于 v0.3.0，下方 v0.3.0/v0.2.0/v0.1.0 检查项仅作归档。**当前验收基线为 v0.6.0**，以 [`docs/MVP-ACCEPTANCE-CHECKLIST.md`](MVP-ACCEPTANCE-CHECKLIST.md) 与 [`docs/TESTING.md`](TESTING.md) 为准。
+> **历史文档**：Sprint 8 完成于 v0.3.0，下方 v0.3.0/v0.2.0/v0.1.0 检查项仅作归档。**当前验收基线为 v0.6.1**，以 [`docs/MVP-ACCEPTANCE-CHECKLIST.md`](MVP-ACCEPTANCE-CHECKLIST.md) 与 [`docs/TESTING.md`](TESTING.md) 为准。
 
 ## 图标资源
 
@@ -44,7 +44,16 @@ pnpm dist:linux    # Linux AppImage
 - 受控访问：IPC 文件读取与 `myreader://` 均只允许 `books` 表中已入库的路径（`electron/services/book-access.ts`），越权返回 `BOOK_ACCESS_DENIED`
 - IPC 白名单见 `electron/ipc/handlers.ts`（书籍、进度、设置、TXT/PDF 读取）
 
-## v0.6.0 发布检查
+## v0.6.1 发布检查（当前）
+
+- [x] 版本号 `0.6.1`，CHANGELOG 归档 `2026-12-10`，Release body 与 `#061---2026-12-10` 链接一致
+- [x] 发布前回归：单元 **62 passed** / 集成 **38 passed** / E2E **54 passed + 2 skipped**；`typecheck` / `build` 通过；`lint` 0 errors（1 个已知 TanStack Virtual 警告）
+- [x] `scripts/check-release-version.mjs` 在 `GITHUB_REF=refs/tags/v0.6.1` 下通过
+- [ ] 打 tag `v0.6.1`，Release workflow 五平台构建成功
+- [ ] Release 产出 `latest.yml` 并确认版本为 `0.6.1`
+- [ ] 真实安装包上的人工验收：按 `docs/MVP-ACCEPTANCE-CHECKLIST.md` 执行
+
+## v0.6.0 发布检查（历史）
 
 - [x] 版本号 `0.6.0`，CHANGELOG 归档 `2026-12-10`，Release body 与 `#060---2026-12-10` 链接一致
 - [x] 发布前回归：单元 **60 passed** / 集成 **38 passed** / E2E **54 passed + 2 skipped**；`typecheck` / `build` 通过；`lint` 0 errors（1 个已知 TanStack Virtual 警告）
