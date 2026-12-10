@@ -2,7 +2,7 @@
 
 本项目使用 [Playwright](https://playwright.dev/) 承担三层测试：纯逻辑单元测试、Electron 主进程/数据库集成测试、真实 Electron 界面的 E2E 测试。三层共用一份配置与工具，`pnpm test:e2e` 启动的也是打包产物所用的同一个 Electron 主进程。
 
-## 当前开发基线（v0.5.0 之后，未发布）
+## 当前发布基线（v0.6.0）
 
 | 层级 | 数量 | 结果 |
 |------|------|------|
@@ -10,7 +10,7 @@
 | 集成 `tests/integration` | 38 | **38 passed** |
 | E2E `tests/e2e` | 56 | **54 passed / 2 skipped**（`packaged`、`portable` 需要发布产物/便携环境） |
 
-> v0.5.0 发布时为单元 49、集成 26、E2E 43 + 2 skipped；当前数字包含 0.5.0 之后尚未发布的 TXT 目录、排版与全库搜索。
+> v0.5.0 发布时为单元 49、集成 26、E2E 43 + 2 skipped；v0.6.0 起包含 TXT 目录、排版主题、全库搜索、PDF 大纲/统计与扩展格式。
 
 验收结论见 [`docs/MVP-ACCEPTANCE-CHECKLIST.md`](MVP-ACCEPTANCE-CHECKLIST.md)，发布状态见 [`docs/MVP.md` §6](MVP.md)。
 

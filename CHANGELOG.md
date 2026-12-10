@@ -2,7 +2,7 @@
 
 本文件记录各版本的 notable 变更。版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## [0.6.0] - 2026-12-10
 
 ### 新增
 
@@ -17,6 +17,7 @@
 
 - 修复 TXT 跳转到章节后顶栏仍显示末尾章节、进度误报 100% 的问题（内容不足一屏时以视口起点计算阅读位置）。
 - 修复 PDF 从书签或搜索结果跳转时，页码被随后的 `scrollTop` 重置回第 1 页的问题。
+- 修复 PDF 全文索引在开发环境启动时重复输出 PDF.js `cMapUrl` / `standardFontDataUrl` 缺失警告的问题。
 
 ### 测试
 
@@ -76,6 +77,7 @@
 - **PDF 跳页与缩放重渲染并发** —— 缩放后立即跳页不再回退到页间；页码改为按页面实际位置判断
 - **缺失文件导入错误码** —— `ENOENT` / `EACCES` / `EISDIR` 统一映射为 `NOT_A_FILE`
 
+[0.6.0]: https://github.com/tagecode/my-reader/releases/tag/v0.6.0
 [0.5.0]: https://github.com/tagecode/my-reader/releases/tag/v0.5.0
 [0.4.0]: https://github.com/tagecode/my-reader/releases/tag/v0.4.0
 

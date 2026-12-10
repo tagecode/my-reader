@@ -3,10 +3,10 @@
 [简体中文](README.md) | **[English](README.en.md)**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.4.0-green.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.6.0-green.svg)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey.svg)](#支持平台)
 
-一款跨平台、**纯本地优先**的桌面电子书阅读器。支持 EPUB、TXT、PDF，书库与阅读进度全部保存在本机，无需账号、无需联网。
+一款跨平台、**纯本地优先**的桌面电子书阅读器。支持 EPUB、MOBI、AZW3、FB2、CBZ、TXT、PDF，书库与阅读进度全部保存在本机，无需账号、无需联网。
 
 [功能特性](#功能特性) · [下载安装](#下载安装) · [快速上手](#快速上手) · [开发指南](#开发指南) · [文档](#文档) · [参与贡献](#参与贡献)
 
@@ -76,7 +76,7 @@
 
 ## 快速上手
 
-1. **导入书籍** — 在书库页点击「导入」，或直接拖拽 `.epub` / `.txt` / `.pdf` 文件到窗口
+1. **导入书籍** — 在书库页点击「导入」，或直接拖拽 `.epub` / `.mobi` / `.azw3` / `.fb2` / `.cbz` / `.txt` / `.pdf` 文件到窗口
 2. **开始阅读** — 在书库中点击书籍封面或「阅读」按钮
 3. **调整设置** — 阅读页工具栏可切换主题、字号、宽度；「设置」页可配置语言与默认阅读偏好
 4. **恢复进度** — 再次打开同一本书时自动跳转到上次阅读位置
@@ -161,8 +161,8 @@ my-reader/
 3. 创建与版本号一致的 git tag 并推送：
 
 ```bash
-git tag v0.5.0
-git push origin v0.5.0
+git tag v0.6.0
+git push origin v0.6.0
 ```
 
 推送 `v*` tag 后将触发 [Release workflow](.github/workflows/release.yml)，自动在 macOS / Windows / Linux 上构建并发布到 GitHub Releases。
